@@ -1,0 +1,5 @@
+import ModularWeakSchur.Defs
+import ModularWeakSchur.EGZ
+import ModularWeakSchur.Extremal
+import ModularWeakSchur.MultiColor
+import ModularWeakSchur.ModFour

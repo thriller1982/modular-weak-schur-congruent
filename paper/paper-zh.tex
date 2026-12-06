@@ -1,0 +1,205 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{xeCJK}
+\setCJKmainfont{SimSun}[BoldFont=SimHei,ItalicFont=FangSong,BoldItalicFont=SimHei]
+\setCJKsansfont{Microsoft YaHei UI}
+\setCJKmonofont{FangSong}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{定理}[section]
+\newtheorem{lemma}[theorem]{引理}
+\newtheorem{proposition}[theorem]{命题}
+\newtheorem{corollary}[theorem]{推论}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{定义}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{注记}
+
+\DeclareMathOperator{\WS}{WS}
+
+\title{\textbf{同余机制下的模弱 Schur 数精确公式\\与模四情况的完整解答}\\[4pt]
+\large 基于纯 Lean 4 第一性原理的形式化证明}
+\author{自主形式化数学研究仓库（\texttt{modular-weak-schur-congruent}）}
+\date{2026年12月}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+设整数 $m \ge 1$、$k \ge 1$、$\ell \ge 1$。模弱 Schur 数 $\WS_m(k,\ell)$ 定义为最大的整数 $n$，使得集合 $\{1,\dots,n\}$ 存在一种 $k$-染色，在每个单色类中均不存在两两不同的 $\ell+1$ 个整数 $x_1,\dots,x_\ell, y$ 满足 $x_1+\dots+x_\ell \equiv y \pmod m$。Chappelon、Revuelta 与 Sanz（2013）完全确定了 $m \in \{1,2,3\}$ 的情形，但 $m \ge 4$ 长期悬而未决，尤其在同余机制 $\ell \equiv 1 \pmod m$ 下，任意同余类只要包含 $\ell+1$ 个元素就必然产生平凡解，呈现出截然不同的组合结构。
+
+本文针对同余机制 $\ell = qm+1$ 建立了四组核心定理，并全部在零 Mathlib、零外部策略的纯 Lean~4.14.0 中完成第一性原理形式化证明（仅依赖标准公理 \texttt{propext}、\texttt{Classical.choice} 与 \texttt{Quot.sound}）：
+\begin{enumerate}[leftmargin=2em,itemsep=2pt]
+\item \textbf{定理 0（加权 Erd\H{o}s--Ginzburg--Ziv 定理）：} 从零构建带权与无权 EGZ 定理的形式化证明。
+\item \textbf{定理 A（同余机制精确极值基数）：} 对所有 $m \ge 2$ 与 $q \ge 1$，整数集中弱 $(qm+1)$-和自由（WSF）子集的最大基数精确等于 $M_m(qm+1) = (qm+1) + e(m)$，其中 $e(2)=e(3)=1$，$e(4)=2$，且当 $m \ge 5$ 时 $e(m)=m-3$。
+\item \textbf{定理 B（多色线性上界与三族精确公式）：} 证明普遍线性上界 $\WS_m(k,qm+1) \le k M_m(qm+1)$，并证明在以下三类无穷族上等号成立：$m \mid k$；$m=2t \ge 6$ 且 $q$ 为奇数、$t \mid k$；以及 $\WS_m(k,1) = km$。
+\item \textbf{定理 C（模 \texorpdfstring{$m=4$}{m=4} 的全部颜色数 \texorpdfstring{$k$}{k} 完整公式）：} 对所有 $k \ge 1$ 与 $q \ge 1$，成立 $\WS_4(k, 4q+1) = k(4q+3) - (k \bmod 2)$。
+\end{enumerate}
+\end{abstract}
+
+\section{引言与文献现状}
+
+经典的 Schur 数与弱 Schur 数研究区间 $[1,n] := \{1,\dots,n\}$ 在 $k$-染色下何时强制出现单色和式解 $x_1+\dots+x_\ell = y$（弱 Schur 情形要求加数与右端两两互异）。Chappelon、Revuelta 与 Sanz~\cite{CRS2013} 引入了模 $m \ge 1$ 下的模弱 Schur 数 $\WS_m(k,\ell)$。
+
+\begin{definition}
+设 $m, k, \ell \ge 1$。若有限正整数集合 $A \subset \mathbb{Z}_{>0}$ 中存在两两不同的 $\ell$ 个元素 $x_1,\dots,x_\ell \in A$ 以及另一个元素 $y \in A \setminus \{x_1,\dots,x_\ell\}$ 满足
+\[
+x_1 + x_2 + \dots + x_\ell \equiv y \pmod m,
+\]
+则称 $A$ 含有一个模 $m$ 的弱 $\ell$-Schur 解；否则称 $A$ 为\emph{模 $m$ 弱 $\ell$-和自由}（简称 WSF）。$\WS_m(k,\ell)$ 定义为存在使得每个颜色类皆 WSF 的 $k$-染色 $[1,n] = C_0 \sqcup \dots \sqcup C_{k-1}$ 的最大整数 $n$。
+\end{definition}
+
+文献~\cite{CRS2013} 解决了 $m \in \{1,2,3\}$ 的全部情形，并将 $m \ge 4$ 列为开放问题。近期 \emph{The Ramanujan Journal} 于 2025 年发表的论文~\cite{RJ2025} 在可公开访问的摘要中报道了 $\ell$ 充分大、$m$ 为素数且 $\ell \not\equiv 1 \pmod m$ 时的单色 $\WS_m(1,\ell)$ 精确值，并特别指出了 $\ell \equiv 1 \pmod m$ 的结构差异。由于~\cite{RJ2025} 的全文处于付费墙后，本文有关历史优先权的严格界定仍以全文核查与同行评审为准；同时需指出，在 $\ell = qm + 1$ 的同余机制下，$(\ell \cdot r) \equiv r \pmod m$ 对\emph{所有}剩余类 $r \bmod m$ 恒成立，因而任何单一剩余类都不能容纳 $\ell+1$ 个元素，从而存在与区间位置无关的有限普遍极值基数 $M_m(qm+1)$。
+
+\section{预备定理：第一性原理 Erd\H{o}s--Ginzburg--Ziv 定理}
+
+上界证明以经典的 Erd\H{o}s--Ginzburg--Ziv（EGZ）定理~\cite{EGZ1961} 为支柱。为保证仓库零外部依赖（纯 Lean 4 \texttt{Init} 内核），我们在 \texttt{ModularWeakSchur/EGZ.lean} 中从零证明了加权与无权 EGZ 定理。
+
+\begin{theorem}[定理 0：EGZ 定理，\texttt{egz\_weighted} 与 \texttt{egz}]\label{thm:egz}
+对任意 $m \ge 1$ 及任意长度为 $|A| \ge 2m - 1$ 的整数列表 $A$，存在长度为 $|Z| = m$ 的子列表 $Z$ 使得 $\sum_{x \in Z} x \equiv 0 \pmod m$。
+\end{theorem}
+
+\begin{proof}[Lean 4 证明架构]
+分为素数归纳基与合数乘法复合两步：
+\begin{enumerate}[leftmargin=2em]
+\item 当 $m = p$ 为素数时，按模 $p$ 剩余类频次排序并配对构造 $p-1$ 组互异对 $\{u_i, v_i\}$（$u_i \not\equiv v_i \pmod p$）外加锚点 $u_0$，在 $\mathbb{Z}/p\mathbb{Z}$ 中利用 Cauchy--Davenport 迭代扩张集和覆盖全部剩余类，从而配平 $-u_0 \pmod p$。
+\item 当 $m = ab$（$a,b \ge 2$）为合数时，反复调用模 $a$ 的 EGZ 抽取 $2b-1$ 个两两不交的长度为 $a$ 且和被 $a$ 整除的块；将各块之和除以 $a$ 后再应用模 $b$ 的 EGZ 选出 $b$ 块拼接，总长度 $ab=m$ 且总和被 $ab$ 整除。
+\end{enumerate}
+\end{proof}
+
+\section{同余机制下的精确极值基数（定理 A）}
+
+对 $m \ge 2$，定义超出量 $e(m)$：
+\[
+e(2) = 1,\qquad e(3) = 1,\qquad e(4) = 2,\qquad e(m) = m - 3 \quad (m \ge 5),
+\]
+并记 $M_m(qm+1) := (qm + 1) + e(m)$（Lean 定义为 \texttt{extremalSize m (q * m + 1)}）。
+
+\begin{theorem}[定理 A，\texttt{extremal\_upper} 与 \texttt{extremal\_lower}]\label{thm:A}
+对任意 $m \ge 2$ 与 $q \ge 1$：
+\begin{enumerate}[leftmargin=2em]
+\item \textbf{上界：} 任意长度 $|A| \ge M_m(qm+1) + 1$ 的互异整数列表 $A$ 必包含模 $m$ 的弱 $(qm+1)$-Schur 解。
+\item \textbf{下界：} 存在互异正整数集合 $A$ 满足 $|A| = M_m(qm+1)$ 且 $A$ 为模 $m$ 弱 $(qm+1)$-和自由。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[证明概要（形式化见 \texttt{ModularWeakSchur/Extremal.lean}）]
+上界对 $q \ge 1$ 施归纳。基步 $q=1$（$\ell=m+1$）满足 $|A| \ge m+2+e(m) \ge 2m-1$，故由定理~\ref{thm:egz} 可分拆 $A = Z \sqcup W$，其中 $|Z|=m$ 且 $\sum Z \equiv 0 \pmod m$。若 $W$ 含两个同余元素 $w_1 \equiv w_2 \pmod m$，则 $(w_1 :: Z)$ 与 $y = w_2$ 构成解；否则 $W$ 在模 $m$ 下两两互异，此时 $|W| \ge 3$（$m=2$）、$|W| \ge m$（$m \in \{3,4\}$）或 $|W| \ge m-1$（$m \ge 5$），通过在 \texttt{extremal\_upper\_base\_nodup} 中删去某个 $z \in Z$ 并用 $W$ 中恰当两元补足平移量即可命中目标元素 $y$。归纳步从 $q+1$ 到 $q$：抽取和为 $0 \pmod m$ 的 $m$ 元块 $Z$ 后，余集规模仍不小于 $M_m(qm+1)+1$，将 $Z$ 并入所得 $(qm+1)$-解即得 $((q+1)m+1)$-解。
+
+下界通过三类显式剩余类轮廓构造：$m \in \{2,3\}$ 取 $(qm+1, 1, 0, \dots)$；$m=4$ 取 $(2q+1, 1, 2q+1, 0)$ 并利用 2-元对偶刻画 $2y+z \equiv \sum B \pmod 4$（\texttt{mod4\_sol\_iff\_dual}）；$m \ge 5$ 取 $(qm-1, m-1, 0, \dots)$（\texttt{twoClass\_wsf\_split}）。
+\end{proof}
+
+\section{多色线性上界与无穷精确族（定理 B）}
+
+\begin{theorem}[定理 B，\texttt{ws\_upper\_congruent}、\texttt{ws\_exact\_dvd}、\texttt{ws\_exact\_half\_even}、\texttt{ws\_exact\_l\_one}]\label{thm:B}
+设 $m, k, q \ge 1$：
+\begin{enumerate}[leftmargin=2em]
+\item \textbf{普遍上界：} 当 $m \ge 2, q \ge 1$ 时，$\WS_m(k, qm+1) \le k \cdot M_m(qm+1)$。
+\item \textbf{颜色数被 $m$ 整除族：} 对所有 $m \ge 2, q \ge 1, s \ge 1$，
+\[
+\WS_m(sm, qm+1) = sm \cdot M_m(qm+1)
+\]
+成立。
+\item \textbf{偶模数、奇 $q$、半整除族：} 对所有 $t \ge 3$（$m = 2t \ge 6$）、$r \ge 0$（$q = 2r+1$）与 $s \ge 1$，
+\[
+\WS_{2t}(st, (2r+1)(2t)+1) = st \cdot M_{2t}\bigl((2r+1)(2t)+1\bigr)
+\]
+成立。
+\item \textbf{$\ell = 1$ 基情况：} 对所有 $m \ge 1, k \ge 1$，$\WS_m(k, 1) = km$。
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[证明概要（形式化见 \texttt{ModularWeakSchur/MultiColor.lean}）]
+核心工具为通用剩余类装箱定理 \texttt{validColoring\_of\_residueSpec}：只要构造颜色-剩余频次矩阵 $\mathrm{spec} : \mathrm{Fin}\,k \times \mathrm{Fin}\,m \to \mathbb{N}$，使其对每个剩余类 $r \bmod m$ 的列和精确等于 $[1,n]$ 中 $\equiv r \pmod m$ 的整数个数，即可通过秩索引函数 \texttt{packColor} 精确实现各单色类的目标剩余类分布。当 $k=sm$ 时将极值轮廓循环平移 $m$ 次即可配平全部剩余类；当 $m=2t \ge 6$ 且 $q=2r+1$ 时，$M_m(qm+1) = 2\bigl((r+1)m-1\bigr)$，将 $\{2j, 2j+1\} \bmod 2t$ 两两配对并赋予均分上限 $(r+1)m-1$，结合 \texttt{twoClass\_wsf\_split} 即得紧致染色。
+\end{proof}
+
+\section{模四（\texorpdfstring{$m=4$}{m=4}）全部颜色数的完整公式（定理 C）}
+
+当 $m=4$ 且 $k$ 为奇数时，线性上界 $k(4q+3)$ 无法达到，精确阈值始终恰小 $1$。
+
+\begin{lemma}[极值单色类奇元素个数二分定理，\texttt{mod4\_extremal\_odd\_count}]\label{lem:odd_count}
+设 $q \ge 1$，$A$ 为长度 $|A| = 4q+3$ 的互异整数列表且模 $4$ 弱 $(4q+1)$-和自由。记 $O(A) = \#\{x \in A : x \equiv 1 \pmod 2\}$，则必有
+\[
+O(A) = 1 \qquad\text{或}\qquad O(A) = 4q + 2
+\]
+成立。特别地，在这两种情形下均成立 $O(A) \equiv 1 \pmod{4q+1}$。
+\end{lemma}
+
+\begin{proof}
+记 $E(A) = |A| - O(A)$，$s_4 = (\sum_{x \in A} x) \bmod 4$，则 $s_4 \equiv O(A) \pmod 2$。由对偶引理 \texttt{mod4\_sol\_iff\_dual}，对任意互异 $y, z \in A$ 必有 $2y + z \not\equiv s_4 \pmod 4$。注意到偶数 $y$ 满足 $2y + z \equiv z \pmod 4$，奇数 $y$ 满足 $2y + z \equiv z + 2 \pmod 4$：
+\begin{itemize}[leftmargin=2em]
+\item 若 $O(A)$ 为偶数（$s_4 \in \{0,2\}$）且 $O(A) \neq 4q+2$，则 $E(A) \ge 3$。从而不存在 $z \in A$ 满足 $z \equiv s_4 \pmod 4$（否则另取偶数 $y \in A$ 即矛盾），故所有偶数均 $\equiv s_4+2 \pmod 4$。若 $O(A) \ge 1$，取一奇 $y$ 与一偶 $z$ 即得 $2y+z \equiv s_4$；若 $O(A)=0$，全部 $4q+3$ 个元素均 $\equiv s_4+2 \pmod 4$，其和模 $4$ 为 $(4q+3)(s_4+2) \bmod 4 \neq s_4$，矛盾。
+\item 若 $O(A)$ 为奇数（$s_4 \in \{1,3\}$）且 $O(A) \ge 3$，则不存在 $z \in A$ 满足 $z \equiv s_4+2 \pmod 4$（否则另取奇数 $y \in A$ 即矛盾），故所有奇数均 $\equiv s_4 \pmod 4$。若 $E(A) \ge 1$，取一偶 $y$ 与一奇 $z$ 即矛盾；若 $E(A)=0$，全部 $4q+3$ 个元素均 $\equiv s_4 \pmod 4$，其和模 $4$ 为 $3s_4 \bmod 4 \neq s_4$，矛盾。\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[定理 C，\texttt{ws4\_exact\_all}]\label{thm:C}
+对任意正整数 $k \ge 1$ 与 $q \ge 1$，均有
+\[
+\WS_4(k, 4q+1) = k(4q+3) - (k \bmod 2)
+\]
+成立。
+\end{theorem}
+
+\begin{proof}
+\textbf{上界：} 当 $k$ 为偶数时直接由定理~\ref{thm:B}(1) 得 $\WS_4(k,4q+1) \le k(4q+3)$。当 $k$ 为奇数时，假设 $[1,n]$（$n = k(4q+3)$）存在合法 $k$-染色（\texttt{ws4\_upper\_odd}）。因每类大小至多为 $4q+3$ 且总和为 $k(4q+3)$，故每类大小恰为 $4q+3$。由引理~\ref{lem:odd_count}，每类奇元素数 $O(C_c) \equiv 1 \pmod{4q+1}$，求和得总奇元素数 $O_{\text{total}}$ 满足 $2 O_{\text{total}} \equiv 2k \pmod{4q+1}$。另一方面，$k$ 与 $4q+3$ 均为奇数，故 $n$ 为奇数，$[1,n]$ 中恰有 $O_{\text{total}} = (n+1)/2$ 个奇数，于是
+\[
+2 O_{\text{total}} = k(4q+3) + 1 = k(4q+1) + 2k + 1 \equiv 2k + 1 \pmod{4q+1},
+\]
+推出 $0 \equiv 1 \pmod{4q+1}$，与 $4q+1 \ge 5$ 矛盾。
+
+\medskip
+\noindent\textbf{下界（\texttt{ws4\_lower\_all}）：} 记 $k = 4s + r$（$r = k \bmod 4 \in \{0,1,2,3\}$），取极值类的四个循环移位与平衡奇数和类 $C_1$：
+\[
+B_0 = (2q+1,\, 1,\, 2q+1,\, 0),\quad
+B_1 = (0,\, 2q+1,\, 1,\, 2q+1),\quad
+B_2 = (2q+1,\, 0,\, 2q+1,\, 1),\quad
+B_3 = (1,\, 2q+1,\, 0,\, 2q+1),
+\]
+\[
+C_1 = (q,\, q+1,\, q+1,\, q).
+\]
+其中 $B_0+B_1+B_2+B_3 = (4q+3, 4q+3, 4q+3, 4q+3)$ 且 $C_1$ 含 $4q+2$ 个元素与 $2q+1$ 个奇数（总和为奇数，由 \texttt{mod4\_balanced\_wsf} 证得 WSF）。分配 $s$ 组 $(B_0,B_1,B_2,B_3)$ 并按 $k \bmod 4$ 附加余数类：
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+$k \bmod 4$ & 余数颜色轮廓 & $[1,n]$ 剩余频次减去 $s(4q+3)$ \\
+\midrule
+$0$ & $\emptyset$ & $(0, 0, 0, 0)$ \\
+$1$ & $C_1$ & $(q, q+1, q+1, q)$ \\
+$2$ & $B_0, B_1$ & $(2q+1, 2q+2, 2q+2, 2q+1)$ \\
+$3$ & $B_2, B_3, C_1$ & $(3q+2, 3q+2, 3q+2, 3q+2)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+恰好匹配区间 $[1, k(4q+3)-(k \bmod 2)]$ 的四个剩余类计数，结合 \texttt{validColoring\_of\_residueSpec} 即完成全部证明。
+\end{proof}
+
+\section{Lean 4 形式化审计与独立数值复核}
+
+全套形式化工程位于 \texttt{ModularWeakSchur/}（共 5 个核心模块：\texttt{Defs.lean}、\texttt{EGZ.lean}、\texttt{Extremal.lean}、\texttt{MultiColor.lean}、\texttt{ModFour.lean}）及审计入口 \texttt{Audit.lean}。清除全部 \texttt{.lake} 缓存后重新编译，\texttt{lake build} 以退出码~$0$ 零警告通过；\texttt{lake env lean Audit.lean} 核查了全部 12 个主定理，均仅依赖标准公理 \texttt{[propext, Classical.choice, Quot.sound]}，零 \texttt{sorry}、零自定义公理、零 \texttt{native\_decide}。
+
+此外，独立编写的 Python 验证脚本 \texttt{scripts/verify\_numerical.py} 完成了：(1) 小参数下 1,279 个完整剩余系多重集穷举验证；(2) $m \in [2,12], q \in [1,4]$ 共 44 组定理 A 极值网格核查；(3) 定理 B 三族共 $63+36+48=147$ 组染色显式检验；(4) 定理 C 共 64 组构造检验以及针对 $\WS_4(1,5)=6$、$\WS_4(1,9)=10$、$\WS_4(2,5)=14$ 的精确回溯紧致性确认。
+
+\begin{thebibliography}{9}
+\bibitem{CRS2013}
+J.~Chappelon, M.~P. Revuelta, and M.~I. Sanz,
+\emph{Modular Schur numbers},
+Electronic Journal of Combinatorics \textbf{20}(2) (2013), \#P61.
+
+\bibitem{EGZ1961}
+P.~Erd\H{o}s, A.~Ginzburg, and A.~Ziv,
+\emph{Theorem in the additive number theory},
+Bull.\ Res.\ Council Israel \textbf{10F} (1961), 41--43.
+
+\bibitem{RJ2025}
+J.~D'Orville, K.~A. Sim, K.~B. Wong, and C.~K. Ho,
+\emph{Modular generalisations of weak Schur numbers},
+The Ramanujan Journal \textbf{67} (2025), Article~84（在线摘要可查；全文受付费墙限制）。
+\end{thebibliography}
+
+\end{document}
