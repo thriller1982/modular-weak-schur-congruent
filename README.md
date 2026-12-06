@@ -1,5 +1,7 @@
 # Modular Weak Schur Numbers in the Congruent Regime (`modular-weak-schur-congruent`)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24893985.svg)](https://doi.org/10.5281/zenodo.24893985)
+
 **Release v2.0.0.** Adds the all-color modulus-five formula and eventual periodicity for every positive modulus and color count. See the [release notes](docs/RELEASE-v2.0.0.md).
 
 Self-contained **Lean 4.14.0** proofs for modular generalized weak Schur numbers in the congruent regime $\ell = qm + 1$ ($q \ge 1$), including the complete formulas modulo $4$ and $5$. The project also proves an eventual-periodicity theorem for arbitrary fixed modulus and color count. The proofs use Lean `Init`, not Mathlib. The declarations audited in [Audit.lean](Audit.lean) depend only on standard Lean axioms (`propext`, `Classical.choice`, and `Quot.sound`).
@@ -76,3 +78,8 @@ Author and maintainer: [thriller1982](https://github.com/thriller1982).
 
 - Source code: [MIT License](LICENSE).
 - Documentation and papers: [Creative Commons Attribution 4.0 International](LICENSE-DOCS).
+
+## Citation
+
+Cite the v2.0.0 source code and bilingual papers using the Zenodo version DOI [10.5281/zenodo.24893985](https://doi.org/10.5281/zenodo.24893985).
+The [v1.0.0 archive](https://doi.org/10.5281/zenodo.24888603) covers the earlier release.
