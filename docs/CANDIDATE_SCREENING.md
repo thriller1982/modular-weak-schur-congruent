@@ -1,23 +1,24 @@
-# Candidate Screening and Literature Context
+# Literature and Priority Audit
 
-## 1. Selection Criteria
+This audit distinguishes prior theorems, elementary consequences, and results not located in the accessible literature. It is not a claim of first publication.
 
-To produce a genuinely self-contained, research-grade Lean 4 result without external libraries (no Mathlib), candidates were screened against four criteria:
-1. **Openness / Clear Gap:** Not already solved across the full target family in accessible literature.
-2. **Structural Depth Beyond Single-Color Enumeration:** Genuine combinatorial/number-theoretic obstruction plus infinite exact constructions.
-3. **Pure Lean 4.14.0 (`Init` only) Feasibility:** Clean first-principles formalization without requiring `Mathlib` algebraic geometry or continuous analysis.
-4. **Independent Computability:** Exhaustive DP and backtracking cross-checks independent of the Lean proof scripts.
+## Theorem-by-theorem assessment
 
-## 2. Literature Audit & Priority Transparency
+| Result | What was already known, and what remains unresolved |
+| :--- | :--- |
+| **0: Erdős–Ginzburg–Ziv** | The zero-sum theorem is classical ([Erdős, Ginzburg and Ziv, 1961](https://www.renyi.hu/~p_erdos/1961-25.pdf); see [Alon–Dubiner’s account and proofs](https://web.math.princeton.edu/~nalon/PDFS/egz1.pdf)). The weighted statement is the indexed version of the same theorem. Yaël Dillies formalized it in Lean/Mathlib in 2023 ([attribution](https://github.com/leanprover-community/mathlib4/blob/master/docs/1000.yaml), [pinned proof source](https://github.com/leanprover-community/mathlib4/blob/e465da23299d8d4561ea6d0f4d56728c46ece88f/Mathlib/Combinatorics/Additive/ErdosGinzburgZiv.lean)); [Isabelle/AFP](https://isa-afp.org/entries/Erdos_Ginzburg_Ziv.html) also has a formalization. This repository provides an independent Lean `Init`-only implementation. |
+| **A: Extremal size** | The $m=2,3$ cases follow from [Chappelon–Revuelta Marchena–Sanz Domínguez (2013)](https://arxiv.org/pdf/1306.5635): for $m=2$, Lemmas 4.1–4.2 give the bound and extremal criterion; for $m=3$, Lemmas 5.1–5.2 and Claim 5.15 give the bound and the relevant two-residue characterization. The lower-bound profile for $m\ge5$ adapts the classical sharp EGZ sequence $0^{qm-1}1^{m-1}$ for zero-sums of length $qm$. An upper bound for all $q$ then follows from the sharp $q=1$ upper bound by repeatedly extracting an EGZ block. The finite cyclic inverse theorem of [Gao (1997)](https://doi.org/10.1016/S0012-365X(96)00011-8) starts from absence of a particular length of zero-sum subsequence, not absence of weak Schur solutions; we found no direct identification of the two conditions. No exact general formula for A across $m\ge4$ was located in the accessible sources. |
+| **B: Multicolor bounds and families** | The universal bound sums the individual color-class bounds in A. The $m\mid k$ formula follows by shifting an extremal profile through all residues; its $m=2,3$ cases were already given by 2013 Theorems 1.3–1.4. The $m=4$ case is part of C. The half-multiple family with even $m=2t\ge6$ and odd $q$ extends the divisible-color family only when $k/t$ is odd; no exact match for that extension was located in accessible sources. The case $\ell=1$ is an elementary pigeonhole argument; $m=1,2,3$ are also explicit in 2013. |
+| **C: The modulus-$4$ formula** | No matching all-$k,q$ formula or corresponding odd-count dichotomy was found in the accessible sources. The 2013 modulus-$2$ formula for $\ell\equiv3\pmod4$ already has an analogous parity deficit, but it does not yield the modulus-$4$ result. The case $k=1$ is elementary and in particular should be checked against the 2025 single-color theorem before making a priority statement. |
 
-- **Chappelon, Revuelta, and Sanz (2013)**, *"Modular Schur numbers"*, *Electronic Journal of Combinatorics* 20(2), `#P61`:
-  Investigated modular generalized Schur numbers and weak Schur numbers, solving exact values for moduli $m \in \{1, 2, 3\}$ and leaving $m \ge 4$ open.
-- **D'Orville, Sim, Wong, and Ho (2025)**, *"Modular generalisations of weak Schur numbers"*, *The Ramanujan Journal* 67, Article 84:
-  Publicly accessible bibliographic/abstract metadata reports exact evaluations of $\mathrm{WS}_m(1, \ell)$ for sufficiently large $\ell$ and prime $m$ with $\ell \not\equiv 1 \pmod m$, highlighting the congruent regime $\ell \equiv 1 \pmod m$ as structurally distinct. Because the full text of the 2025 article is paywalled and was not inspected in full, strict priority claims remain subject to full-text verification and peer review.
+## Sources actually inspected
 
-## 3. Why the Congruent Regime ($\ell = qm + 1$) Was Selected
+- [Chappelon, Revuelta Marchena, and Sanz Domínguez (2013)](https://doi.org/10.37236/2374): full text, including the modulus-$2$ and modulus-$3$ theorems and Section 6. The same authors’ [2011 proceedings](https://upcommons.upc.edu/server/api/core/bitstreams/efb57579-eb50-42c4-96cb-60e5eb637b64/content#page=21) already include individual values for $m\ge4$, for example $WS_4(2,2)=5$, outside this repository’s congruent regime. Their [2016 author slides](https://imag.umontpellier.fr/~chappelon/RTRT16.pdf) also record such cases.
+- [D’Orville, Sim, Wong, and Ho (2025), *Modular generalisations of weak Schur numbers*](https://doi.org/10.1007/s11139-025-01123-5): publisher abstract, reference list, and searchable preview fragments only. The abstract announces exact single-color values for sufficiently large $\ell$. It separately announces exact multicolor values for prime $m$ and $\ell\not\equiv1\pmod m$ when $k,\ell$ are sufficiently large. The latter parameter range does not overlap the congruent regime considered here. The abstract does not state the full hypotheses or formulas of the single-color result. The publisher PDF route led to the subscription page; the [Sunway University record](https://scholarprofiles.sunwayuniversity.edu.my/en/publications/modular-generalisations-of-weak-schur-numbers/) and preprint searches did not yield an accessible manuscript. Direct comparisons with uninspected results in the paper remain open.
+- Confirmed forward citations of the 2013 article include the 2025 Ramanujan paper, the same authors’ [2025 *Integers* paper](https://math.colgate.edu/~integers/z62/z62.pdf) on **ordinary** modular Schur numbers (entries need not be distinct), and the [2026 rotation variant](https://link.springer.com/article/10.1007/s40590-026-00938-6). The latter two were available in full and treat different problems. [Ahmed et al. (2023)](https://link.springer.com/article/10.1007/s11139-023-00760-y) concerns integer equality and uses the least forcing integer, not the largest feasible prefix. Forward-citation coverage is not exhaustive.
 
-In $\ell = qm + 1$:
-- For every residue $r \bmod m$, summing $\ell = qm + 1$ copies yields $\ell \cdot r \equiv r \pmod m$.
-- Consequently, no single residue class can ever contain $\ell + 1$ distinct integers in a weakly $\ell$-sum-free set, creating a **finite universal extremal bound** $M_m(qm+1)$ independent of the ambient interval $[1, n]$.
-- Combined with a first-principles formalization of the Erdős–Ginzburg–Ziv theorem (`EGZ.lean`), this yields exact extremal sizes for all $m \ge 2, q \ge 1$ (Theorem A), infinite multi-color exact families via residue-profile packing (Theorem B), and a complete all-$k$ formula for $m = 4$ governed by a parity obstruction on odd color counts (Theorem C).
+Search terms included both exact titles and DOIs with author names, `preprint`, `arXiv`, `Zenodo`, `Research Square`, `eprints`, and `cited by`; `"weakly l-sum-free" "m-3" modular Schur multiset`; `"modular weak Schur" "4q+3" OR "4q+1" OR "modulus 4"`; `"weakly sum-free" "Erdős–Ginzburg–Ziv" modular Schur`; `inverse EGZ Gao cyclic`; and `ZMod.erdos_ginzburg_ziv`.
+
+## Why the congruent regime matters
+
+For $\ell=qm+1$, every residue $r$ satisfies $\ell r\equiv r\pmod m$. Thus $\ell+1$ distinct elements in one residue class already force a weak solution, making a global extremal bound possible without any interval hypothesis. The extremal problem and the interval-coloring problem are distinct: a largest individual color-class profile need not fit the interval’s residue counts when used in all colors.

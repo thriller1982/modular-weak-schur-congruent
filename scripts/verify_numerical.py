@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """
-Independent numerical verification for Modular Weak Schur Numbers in the congruent
-regime l = q * m + 1.
+Independent finite checks for Modular Weak Schur Numbers.
 
-Verifies:
-1. Theorem A: Exhaustive primal dynamic programming & small-subset enumeration for
-   M_m(q*m + 1) = (q*m + 1) + extremalExcess(m).
-2. Theorem B: Direct verification of constructed colorings for ws_exact_dvd,
-   ws_exact_half_even, and ws_exact_l_one against monochromatic weak Schur solutions.
-3. Theorem C: Direct verification of ws4_exact_all colorings for k in [1..16], q in [1..4],
-   plus exhaustive exact backtracking confirming tight upper/lower bounds for small (k, q).
+A: Find witnesses at M and exhaust capped residue profiles at M+1 in eight
+   small cases; check 44 explicit lower-bound profiles and rule out any
+   coordinate increment (inclusion maximality, not a global upper bound).
+B: Check constructed colorings for the three exact families on finite grids.
+C: Check constructed colorings for k=1..16, q=1..4 and independently
+   certify three small exact values by exhaustive backtracking.
 """
 
-from itertools import combinations
 from typing import Dict, List, Optional, Tuple
+
+if not __debug__:
+    raise SystemExit("Verification requires assertions: do not use -O or PYTHONOPTIMIZE.")
 
 
 def extremal_excess(m: int) -> int:
@@ -33,7 +33,7 @@ def has_weak_schur_solution_exact(m: int, l: int, elems: List[int]) -> bool:
     n = len(elems)
     if n < l + 1:
         return False
-    # For small lists, also cross-check via subset DP over (excluded_idx -> reachable residues of size l)
+    # Test each distinguished output using a subset DP on the remaining indices.
     for y_idx, y in enumerate(elems):
         target = y % m
         # dp[j] = bitmask of residues mod m achievable using j elements from elems \ {y}
@@ -52,35 +52,6 @@ def has_weak_schur_solution_exact(m: int, l: int, elems: List[int]) -> bool:
         if (dp[l] >> target) & 1:
             return True
     return False
-
-
-def dp_extremal_M(m: int, l: int) -> Tuple[int, Optional[Tuple[int, ...]]]:
-    """
-    Exact primal DP over residue multiplicities c_0,...,c_{m-1} on a canonical representative pool.
-    A residue class can have size at most l+1 (beyond l+1 adds no new distinct-element sum capabilities
-    within the residue class, wait: actually for l+1 copies of r mod m, we check exact multiset WSF).
-    Specifically, let N_{m,l}(c_0,...,c_{m-1}) be whether a multiset mod m of counts c_r is WSF.
-    This depends only on counts up to min(c_r, l+1), wait: strictly speaking any solution uses <= l+1
-    elements total, so capped counts with c_r >= l+1 are equivalent ONLY if each residue class r has
-    arbitrarily many representatives; in Z^+ all residue classes are infinite!Wait: in [1, N] a finite set
-    Wait: for M_m(l), we seek the maximum cardinality of a WSF set A of distinct integers.
-    Every element contributes only its residue mod m; since any solution uses l+1 elements, a residue
-    multiplicity of r mod m >= l+1 behaves identically to l+1? NO: if c_r >= l+1, we already have
-    l+1 distinct integers all ≡ r (mod m), and if l*r ≡ r (mod m) (which happens when l ≡ 1 mod m!),
-    ANY l+1 elements in a SINGLE residue class form a weak Schur solution! Thus c_r <= l ALWAYS for WSF!
-    And even better, if all l+1 elements are needed, c_r <= l.
-    """
-    # Because l ≡ 1 (mod m), l+1 elements in the same residue class ALWAYS yield x_1+...+x_l ≡ y (mod m).
-    # Hence any WSF multiset mod m has c_r <= l for all r!
-    # Wait: by parity / small sizes, we maximize sum(c_r) over all residue-count tuples (c_0,...,c_{m-1}) in {0..l}^m
-    # that are WSF. Using BFS/DP by total size |A|, track reachable WSF tuples? No, WSF is hereditary!
-    # So we do BFS by size s = 1, 2, ... keeping canonical/all maximal WSF tuples c in {0..l}^m!
-    # For speed up to m <= 9, note cyclic symmetry fixes c_0 >= max(c_r) or we prune dominated states?
-    # Wait: even simpler, DFS/BFS over tuples c_0,...,c_{m-1} is huge for m=10, q=4 (l=41).
-    # Instead, test every multiset of size M and check existence/nonexistence?
-    # Let's check: how big is the direct multiset space? Actually for small m, q we can run exact BFS,
-    # and for larger m, q we can verify non-WSF by the EGZ-free DP + construct the extremal WSF multiset!
-    return -1, None
 
 
 def is_multiset_wsf(m: int, l: int, counts: Tuple[int, ...]) -> bool:
@@ -108,10 +79,7 @@ def is_multiset_wsf(m: int, l: int, counts: Tuple[int, ...]) -> bool:
 
 
 def verify_extremal_exhaustive_small() -> int:
-    """
-    Exhaustively enumerate ALL residue-count multisets (c_0,...,c_{m-1}) of sizes M and M+1
-    to verify M = M_m(q*m+1) for small (m, q) without any heuristic or pruning!
-    """
+    """Find a witness at M and rule out all profiles at M+1 in eight small cases."""
     cases = [
         (2, 1), (2, 2), (2, 3),
         (3, 1), (3, 2),
@@ -122,8 +90,8 @@ def verify_extremal_exhaustive_small() -> int:
     for m, q in cases:
         l = q * m + 1
         M = extremal_size(m, q)
-        # Verify at least one WSF multiset of size M exists
-        # Enumerate compositions of M+1 into m parts each <= l (since l+1 in same residue always gives sol)
+        # Enumerate capped profiles: l+1 points in one residue force a solution
+        # since l is congruent to 1 modulo m. No symmetry reduction is needed.
         def gen_compositions(target_sum: int, parts: int, cap: int):
             if parts == 1:
                 if 0 <= target_sum <= cap:
@@ -141,7 +109,8 @@ def verify_extremal_exhaustive_small() -> int:
                 break
         assert found_M, f"Failed to find WSF multiset of size {M} for m={m}, q={q}"
 
-        # Verify ALL multisets of size M+1 (up to cyclic shift of c_0 >= 1) fail WSF
+        # Exhaust all capped profiles at M+1 unless a counterexample is found.
+        # Larger profiles would have a size M+1 subset, so no additional search is needed.
         found_M1 = False
         for tup in gen_compositions(M + 1, m, l):
             checked += 1
@@ -152,12 +121,8 @@ def verify_extremal_exhaustive_small() -> int:
     return checked
 
 
-def verify_extremal_primal_dp_grid() -> int:
-    """
-    Verify Theorem A across m in [2..12], q in [1..4]:
-    1) Check extremal lower-bound residue profile is WSF and has size extremalSize(m, q*m+1).
-    2) Verify EGZ/primal obstruction for small m via direct integer sets [1..].
-    """
+def verify_extremal_lower_profiles_grid() -> int:
+    """Check lower-bound profiles and inclusion maximality for m=2..12, q=1..4."""
     verified = 0
     for m in range(2, 13):
         for q in range(1, 5):
@@ -362,14 +327,14 @@ def verify_theorem_c_exhaustive_small() -> List[Tuple[int, int, int, bool, bool]
 
 def main() -> None:
     ex_small = verify_extremal_exhaustive_small()
-    print(f"[Theorem A - Exhaustive Multisets] Verified {ex_small} residue-count multisets across (m,q) small cases: PASS")
+    print(f"[Theorem A - Eight Small Cases] {ex_small} profile trials: witnesses at M, exhaustive exclusion at M+1: PASS")
 
-    grid_A = verify_extremal_primal_dp_grid()
-    print(f"[Theorem A - Grid (m=2..12, q=1..4)] Verified {grid_A} maximal profiles and blocked extensions: PASS")
+    grid_A = verify_extremal_lower_profiles_grid()
+    print(f"[Theorem A - Grid (m=2..12, q=1..4)] Verified {grid_A} lower-bound profiles and blocked all one-coordinate increments: PASS")
 
     dvd_n, half_n, l1_n = verify_theorem_b()
     print(
-        f"[Theorem B - Exact Constructions] ws_exact_dvd={dvd_n}, "
+        f"[Theorem B - Lower-Bound Constructions] ws_exact_dvd={dvd_n}, "
         f"ws_exact_half_even={half_n}, ws_exact_l_one={l1_n}: PASS"
     )
 

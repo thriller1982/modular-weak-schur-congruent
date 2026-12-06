@@ -6,16 +6,20 @@
 
 ## Uncached Build Verification
 
-Before running the axiom check, the entire `.lake` build cache was deleted and rebuilt from scratch:
+The clean check removes only the checkout's verified `.lake` cache, preserves the manifest, disables Lake artifact-cache use for the build, and makes build warnings fatal:
 
 ```powershell
-. ..\Enter-Lean.ps1
-Remove-Item -Recurse -Force .lake
-lake build
-lake env lean Audit.lean
+.\verify.ps1 -Clean
 ```
 
-Build result: exit code `0`, zero warnings, all 6 library modules (`Defs`, `EGZ`, `Extremal`, `MultiColor`, `ModFour`, root `ModularWeakSchur`) compiled cleanly.
+The two Lean commands in the verifier are:
+
+```powershell
+lake --no-cache --wfail build
+lake env lean --trust=0 -j 1 Audit.lean
+```
+
+Trust level zero rechecks imported compiled declarations rather than trusting their correctness. The script requires exactly one summary for each of the 12 expected names and rejects any axioms outside the standard three-name allowlist. That is a dependency audit of the listed declarations, not a check of whether a natural-language claim matches a formal statement.
 
 ## `#print axioms` Output
 
@@ -36,5 +40,4 @@ Build result: exit code `0`, zero warnings, all 6 library modules (`Defs`, `EGZ`
 
 ## Source Hygiene Scan
 
-Regex scan across `*.lean` and `ModularWeakSchur\*.lean` for `\bsorry\b|\baxiom\b|native_decide|ofReduceBool`:
-- **0 matches** (`sorry`, custom `axiom`, `native_decide`, and `Lean.ofReduceBool` are completely absent).
+The verifier recursively scans project `*.lean` files, including untracked sources, but not `.git` or `.lake`, for the case-sensitive tokens `sorry`, `sorryAx`, `admit`, `axiom`, `native_decide`, and `ofReduceBool`. The current checkout has seven Lean files and zero matches. This textual check is a guardrail, not a substitute for kernel checking or the axiom audit.

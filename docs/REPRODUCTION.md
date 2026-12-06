@@ -1,53 +1,53 @@
 # Reproduction Guide
 
-## 1. Environment
+## Requirements
 
-- **Lean Toolchain:** `leanprover/lean4:v4.14.0` (specified in [lean-toolchain](../lean-toolchain))
-- **Dependencies:** Pure Lean 4 `Init` only (no Mathlib, no external Lake packages)
-- **Python:** Python 3.x (standard library only, no third-party packages required)
-- **LaTeX:** TeX / MiKTeX with `pdflatex` (English paper) and `xelatex` + `xeCJK` (Chinese paper, using Windows `SimSun` / `SimHei` / `FangSong` / `Microsoft YaHei UI`)
+- Lean and Lake from Lean **4.14.0**, pinned in [lean-toolchain](../lean-toolchain). No external Lake packages or Mathlib.
+- Python 3 (standard library only). Use a real installed executable rather than the Windows Store alias.
+- For rebuilding the papers only: TeX with XeLaTeX, fontspec/Latin Modern for the English paper, and xeCJK plus the CJK fonts selected in [paper-zh.tex](../paper/paper-zh.tex).
 
-## 2. One-Command Full Verification
+## One-command verification (PowerShell)
 
-From the repository root (`modular-weak-schur-congruent`):
-
-```powershell
-.\verify.ps1
-```
-
-Pass `-Clean` to delete `.lake` before rebuilding from scratch:
+From the repository root:
 
 ```powershell
 .\verify.ps1 -Clean
+# If Python is not found automatically:
+.\verify.ps1 -Clean -Python 'C:\path\to\python.exe'
 ```
 
-## 3. Manual Step-by-Step Commands
+If an adjacent Enter-Lean.ps1 exists one level above the checkout, the script loads it; otherwise it uses lean and lake already available on PATH (for example via elan and the pinned toolchain). If a local setup script is present, inspect it before running. The verifier checks the Lean version and runs with one Lean worker.
 
-### Lean 4 Build & Axiom Audit
+-Clean removes only the checkout's .lake directory after verifying its location and refusing links or reparse points; it does not remove lake-manifest.json. Without -Clean, the build may reuse valid local products. Both modes disable the Lake artifact cache and make build warnings fatal. Expected last line: ALL VERIFICATION CHECKS PASSED.
+
+## Manual commands
+
+Start in a fresh checkout without a .lake cache, using the pinned toolchain:
 
 ```powershell
-. ..\Enter-Lean.ps1
-Remove-Item -Recurse -Force .lake -ErrorAction SilentlyContinue
-lake build
-lake env lean Audit.lean
+$env:LEAN_NUM_THREADS = '1'
+lake --no-cache --wfail build
+lake env lean --trust=0 -j 1 Audit.lean
+python -B -I scripts/verify_numerical.py
 ```
 
-Expected: exit code `0`, zero warnings, and every audited theorem in [Audit.lean](../Audit.lean) prints only `[propext, Classical.choice, Quot.sound]`.
+Compare the Lean output with [all 12 axiom summaries](AXIOM_AUDIT.md). The one-command verifier also performs the recursive source scan and enforces the axiom allowlist. For the scope of the finite Python checks, see [Numerical Verification](NUMERICAL_VERIFICATION.md). Isolated mode ignores Python environment variables; do not enable optimization because the numerical verifier requires assertions.
 
-### Independent Numerical Verification
+## Rebuilding the bilingual PDFs
 
-```powershell
-python scripts/verify_numerical.py
-```
-
-### Rebuilding the Bilingual PDFs
+From the checkout's paper directory, run the respective engine twice. The second pass resolves cross-references. Check the exit code of each invocation; the files are generated in that directory.
 
 ```powershell
 Set-Location paper
-pdflatex -interaction=nonstopmode paper-en.tex
-pdflatex -interaction=nonstopmode paper-en.tex
-xelatex -interaction=nonstopmode paper-zh.tex
-xelatex -interaction=nonstopmode paper-zh.tex
-Copy-Item paper-en.pdf ..\, -Force
-Copy-Item paper-zh.pdf ..\, -Force
+xelatex -halt-on-error -interaction=nonstopmode paper-en.tex
+xelatex -halt-on-error -interaction=nonstopmode paper-en.tex
+xelatex -halt-on-error -interaction=nonstopmode paper-zh.tex
+xelatex -halt-on-error -interaction=nonstopmode paper-zh.tex
 ```
+
+The checked-in PDFs live at the repository root, not in this source directory.
+After a successful build, review every page and copy the new PDFs to the root.
+On the audited MiKTeX setup the Chinese build emits LaTeX release-compatibility
+warnings from the installed CJK stack. The checked-in build had no missing
+glyphs, undefined references, or overflowing boxes, and all fonts are embedded
+with Unicode mappings.

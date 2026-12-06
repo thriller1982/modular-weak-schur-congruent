@@ -1,12 +1,18 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage[T1]{fontenc}
-\usepackage[utf8]{inputenc}
-\usepackage{amsmath,amssymb,amsthm}
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\setsansfont{Latin Modern Sans}
+\setmonofont{Latin Modern Mono}
+\setlength{\emergencystretch}{2em}
+\usepackage{amsmath,amsthm}
+\usepackage{unicode-math}
+\setmathfont{Latin Modern Math}
 \usepackage{booktabs}
 \usepackage{array}
 \usepackage{enumitem}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\hypersetup{pdfauthor={thriller1982},pdftitle={Modular Weak Schur Numbers in the Congruent Regime}}
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
@@ -19,23 +25,26 @@
 
 \DeclareMathOperator{\WS}{WS}
 
-\title{\textbf{Exact Modular Weak Schur Numbers in the Congruent Regime\\and a Complete Solution for Modulus Four}\\[4pt]
+\title{\textbf{Exact Modular Weak Schur Numbers in the Congruent Regime\\and the Congruent All-Color Formula for Modulus Four}\\[4pt]
 \large Formally Verified from First Principles in Pure Lean 4}
-\author{Autonomous Formal Mathematics Research Repository\\(\texttt{modular-weak-schur-congruent})}
+\author{\href{https://github.com/thriller1982}{\texttt{thriller1982}}}
 \date{December 2026}
 
 \begin{document}
 \maketitle
+\begin{center}
+\small This paper is distributed under \href{https://creativecommons.org/licenses/by/4.0/}{CC BY 4.0}.
+\end{center}
 
 \begin{abstract}
-For integers $m \ge 1$, $k \ge 1$, and $\ell \ge 1$, the modular weak Schur number $\WS_m(k,\ell)$ is the largest integer $n$ such that $\{1,\dots,n\}$ can be $k$-colored without a monochromatic solution to $x_1+\dots+x_\ell \equiv y \pmod m$ using $\ell+1$ pairwise distinct integers. While Chappelon, Revuelta, and Sanz (2013) determined $\WS_m(k,\ell)$ for $m \in \{1,2,3\}$, the problem remained largely open for $m \ge 4$, especially in the congruent regime $\ell \equiv 1 \pmod m$ where a single residue class of size $\ell+1$ already forces a solution.
+For integers $m \ge 1$, $k \ge 1$, and $\ell \ge 1$, the modular weak Schur number $\WS_m(k,\ell)$ is the largest integer $n$ such that $\{1,\dots,n\}$ can be $k$-colored without a monochromatic solution to $x_1+\dots+x_\ell \equiv y \pmod m$ using $\ell+1$ pairwise distinct integers. While Chappelon, Revuelta, and Sanz (2013) determined $\WS_m(k,\ell)$ for $m \in \{1,2,3\}$, that work did not give complete formulas for $m \ge 4$. Our focus is the congruent regime $\ell \equiv 1 \pmod m$ where a single residue class of size $\ell+1$ already forces a solution.
 
 We establish four main results in this congruent regime $\ell = qm+1$, all formally verified from first principles in pure Lean~4.14.0 (zero Mathlib, zero external tactics, axioms restricted to \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}):
 \begin{enumerate}[leftmargin=1.8em,itemsep=2pt]
 \item \textbf{Theorem 0 (Weighted EGZ):} A self-contained proof of the weighted and unweighted Erd\H{o}s--Ginzburg--Ziv theorem in Lean~4.
-\item \textbf{Theorem A (Exact Extremal Cardinality):} For all $m \ge 2$ and $q \ge 1$, the maximum cardinality $M_m(qm+1)$ of a weakly $(qm+1)$-sum-free set of integers is $(qm+1) + e(m)$, where $e(2)=e(3)=1$, $e(4)=2$, and $e(m)=m-3$ for $m \ge 5$.
-\item \textbf{Theorem B (Multi-Color Exact Families):} We prove the universal upper bound $\WS_m(k,qm+1) \le k M_m(qm+1)$ and establish equality across three infinite families: $m \mid k$ for all $m \ge 2, q \ge 1$; $m=2t \ge 6$ with odd $q$ and $t \mid k$; and the base case $\WS_m(k,1) = km$.
-\item \textbf{Theorem C (Complete Solution for $m=4$):} For all $k \ge 1$ and $q \ge 1$,
+\item \textbf{Theorem A (Exact Extremal Cardinality):} For all $m \ge 2$ and $q \ge 1$, the maximum cardinality $M_m(qm+1)$ of an integer set weakly $(qm+1)$-sum-free modulo $m$ is $(qm+1) + e(m)$, where $e(2)=e(3)=1$, $e(4)=2$, and $e(m)=m-3$ for $m \ge 5$.
+\item \textbf{Theorem B (Multi-Color Exact Families):} We prove the universal upper bound $\WS_m(k,qm+1) \le k M_m(qm+1)$ and attain it when $m \mid k$, or when $m=2t \ge 6$, $q$ is odd, and $t \mid k$. Separately, $\WS_m(k,1)=km$.
+\item \textbf{Theorem C (All-Color Formula for $m=4$, $\ell=4q+1$):} For all $k \ge 1$ and $q \ge 1$,
 \[
 \WS_4(k, 4q+1) = k(4q+3) - (k \bmod 2).
 \]
@@ -44,34 +53,38 @@ We establish four main results in this congruent regime $\ell = qm+1$, all forma
 
 \section{Introduction and Literature Status}
 
-Classical Schur numbers and weak Schur numbers ask how large an initial segment $[1,n] := \{1,\dots,n\}$ can be partitioned into $k$ subsets free of solutions to $x_1 + \dots + x_\ell = y$ (with distinct summands in the weak variant). Chappelon, Revuelta, and Sanz~\cite{CRS2013} introduced the modular analogue $\WS_m(k,\ell)$, replacing equality in $\mathbb{Z}$ by congruence modulo $m \ge 1$.
+Classical Schur numbers and weak Schur numbers ask how large an initial segment $[1,n] := \{1,\dots,n\}$ can be partitioned into $k$ subsets free of solutions to $x_1 + \dots + x_\ell = y$ (with all summands and the right-hand element pairwise distinct in the weak variant). Chappelon, Revuelta, and Sanz~\cite{CRS2013} introduced the modular analogue $\WS_m(k,\ell)$, replacing equality in $\mathbb{Z}$ by congruence modulo $m \ge 1$.
 
 \begin{definition}
 Let $m, k, \ell \ge 1$. A finite list or set $A \subset \mathbb{Z}_{>0}$ has a \emph{weak $\ell$-Schur solution modulo $m$} if there exist $\ell$ pairwise distinct elements $x_1,\dots,x_\ell \in A$ and an element $y \in A \setminus \{x_1,\dots,x_\ell\}$ such that
 \[
 x_1 + x_2 + \dots + x_\ell \equiv y \pmod m.
 \]
-Otherwise $A$ is \emph{weakly $\ell$-sum-free modulo $m$} (abbreviated WSF). The modular weak Schur number $\WS_m(k,\ell)$ is the maximum $n \in \mathbb{Z}_{\ge 0}$ admitting a partition $[1,n] = C_0 \sqcup \dots \sqcup C_{k-1}$ in which every color class $C_c$ is WSF.
+Otherwise $A$ is \emph{weakly $\ell$-sum-free modulo $m$} (abbreviated WSF). The modular weak Schur number $\WS_m(k,\ell)$ is the maximum $n \in \mathbb{Z}_{\ge 0}$ admitting a partition $[1,n] = C_0 \sqcup \dots \sqcup C_{k-1}$ in which every color class $C_c$ is WSF. Colors are labels and empty classes are permitted. For the extremal number this is equivalent to requiring all classes nonempty: $n=k$ is feasible by singletons, and for $n\ge k$ one can split nonempty classes until all labels are used, since WSF is hereditary.
 \end{definition}
 
-In~\cite{CRS2013}, Chappelon, Revuelta, and Sanz obtained exact formulas for $m \in \{1,2,3\}$ and all $k,\ell \ge 1$, leaving $m \ge 4$ open. More recently, a 2025 article in \emph{The Ramanujan Journal}~\cite{RJ2025} (\emph{Modular generalisations of weak Schur numbers}) reported exact values of $\WS_m(1,\ell)$ for sufficiently large $\ell$ and prime moduli $m$ when $\ell \not\equiv 1 \pmod m$ in its publicly accessible abstract. Because the full text of~\cite{RJ2025} is paywalled and could not be inspected in full, exact priority boundaries against paywalled results are left subject to full-text verification and peer review; in contrast, the congruent regime $\ell \equiv 1 \pmod m$ exhibits fundamentally different structural behavior because $(\ell \cdot r) \equiv r \pmod m$ holds for \emph{every} residue $r \bmod m$.
+We work with finite sets of integers. Lean represents these by duplicate-free lists of natural numbers. Translating a finite integer set by a sufficiently large multiple of $m$ preserves pairwise distinctness and all residues, so the two formulations yield the same extremal cardinalities and positive witnesses. Reduction modulo $m$ is a multiset operation: two distinct original integers may have the same residue.
 
-Indeed, when $\ell \not\equiv 1 \pmod m$, one can often place arbitrarily many elements into a residue class $r$ with $(\ell-1)r \not\equiv 0 \pmod m$, causing $\WS_m(k,\ell)$ to grow with non-local interval edge effects. When $\ell = qm + 1$, \emph{no} single residue class can contain $\ell+1$ elements without forming a trivial weak Schur solution $r + \dots + r \equiv r \pmod m$. Consequently, there exists a finite universal extremal cardinality $M_m(qm+1)$ independent of the ambient interval $[1,n]$, turning multi-color packing on $[1,n]$ into an exact residue-budget matching problem.
+In~\cite{CRS2013}, Chappelon, Revuelta, and Sanz give complete formulas for $m\in\{1,2,3\}$ and individual values for larger moduli (Table~3). Their Lemmas~4.1--4.2 and 5.1--5.2 imply Theorem~A for $m=2,3$; their Theorems~1.3--1.4 already determine the $m=2,3$ cases covered by Theorem~B.
+The public abstract of~\cite{RJ2025} separately reports exact single-color values $\WS_m(1,\ell)$ for sufficiently large $\ell$, and exact values for sufficiently large $\ell$ and $k$ when $m$ is prime and $\ell\not\equiv1\pmod m$. The prime and noncongruence restrictions belong to the latter statement, not the former abstract claim. We have not verified the full text or the scope and threshold of its single-color result; in particular, overlap with Theorem~C at $k=1$ remains unresolved here. EGZ is classical, with previous formalizations in Lean/Mathlib~\cite{MathlibEGZ} and Isabelle/HOL~\cite{IsabelleEGZ}. The $\ell=1$ case is an immediate residue-counting argument. We make no claim of mathematical or formalization priority.
+
+
+When $\ell\not\equiv1\pmod m$, the single residue class $1$ supports arbitrarily large finite WSF sets, so there is no unrestricted cardinality bound. This is separate from the initial-interval coloring problem. In the congruent case, all residues satisfy $\ell r\equiv r\pmod m$; hence each residue class in a WSF set contains at most $\ell$ elements.
 
 \section{Preliminaries and the Erd\H{o}s--Ginzburg--Ziv Theorem}
 
 Our upper bounds rely on the classical Erd\H{o}s--Ginzburg--Ziv (EGZ) theorem~\cite{EGZ1961}. Since our Lean~4 development uses zero external libraries (\texttt{Init} only), we formalize a complete proof of both weighted and unweighted EGZ from first principles in \texttt{ModularWeakSchur/EGZ.lean}.
 
 \begin{theorem}[Theorem 0: EGZ, \texttt{egz\_weighted} and \texttt{egz}]\label{thm:egz}
-For every $m \ge 1$ and every list $A$ of integers of length $|A| \ge 2m - 1$, there exists a sublist $Z$ of $A$ of length $|Z| = m$ such that $\sum_{x \in Z} x \equiv 0 \pmod m$.
+Let $m\ge1$. Given a list $A$ with at least $2m-1$ positions, and an integer weight on each position, there are $m$ distinct positions whose weights sum to $0$ modulo $m$. In particular, if $A$ is a list of integers, one may take each integer as its own weight.
+
+Lean starts with natural-valued weights on the entries of a list and returns lists $Z,W$ such that $A$ is a permutation of their concatenation and $Z$ has the required length and residue sum. This selects distinct positions even when values repeat. Natural residue representatives give the integer-weighted statement.
 \end{theorem}
 
 \begin{proof}[Proof structure in Lean~4]
-Following standard Chevalley--Warning / Cauchy--Davenport reductions formalized in \texttt{EGZ.lean}:
-\begin{enumerate}[leftmargin=1.8em]
-\item For prime $p$, let $w_1,\dots,w_n$ have length $n \ge 2p-1$; sorting elements by residue frequency modulo $p$ and inductively forming disjoint pairs reduces to $A_i = \{u_i, v_i\}$ ($u_i \not\equiv v_i \pmod p$) for $1 \le i \le p-1$ plus one anchor element $u_0$, where iterated set-sum expansion modulo $p$ (Cauchy--Davenport in $\mathbb{Z}/p\mathbb{Z}$) covers all residues mod $p$ and hence matches $-u_0 \pmod p$.
-\item For composite $m = ab$ ($a, b \ge 2$), apply EGZ for $a$ repeatedly to extract $2b-1$ pairwise disjoint blocks of size $a$, each summing to a multiple of $a$. Dividing block sums by $a$ and applying EGZ for $b$ selects $b$ blocks whose union has size $ab = m$ and total sum divisible by $ab$.
-\end{enumerate}
+The case $m=1$ is immediate. For prime $p$, keep $2p-1$ positions and sort them by their weight residues. If positions $i$ and $i+p-1$ have the same residue for some $0\le i<p-1$, the intervening block of $p$ positions has zero sum modulo $p$. Otherwise those pairs all have unequal residues and leave the last position as an anchor. Starting with the possible sum set $\{0\}$, each pair enlarges it by at least one unless it is already all of $\mathbb Z/p\mathbb Z$: the two translates of a nonempty proper sum set cannot coincide, since their difference is a nonzero shift generating the group. After $p-1$ pairs all residues occur, so choose the sum cancelling the anchor.
+
+For composite $m=ab$ with $a,b\ge2$, use induction at $a$ to extract $2b-1$ disjoint blocks of $a$ positions of weight sum divisible by $a$. Even before the last extraction at least $2ab-1-(2b-2)a=2a-1$ positions remain. Apply the result at $b$ to the block sums divided by $a$. The selected $b$ blocks give $ab$ positions of total weight divisible by $ab$.
 \end{proof}
 
 \section{Exact Congruent Extremal Cardinality (Theorem A)}
@@ -95,17 +108,17 @@ We summarize both halves, formalized in \texttt{ModularWeakSchur/Extremal.lean}.
 
 \medskip
 \noindent\textbf{Upper bound.} Proceed by induction on $q \ge 1$.
-For the base case $q = 1$ ($\ell = m+1$), notice $|A| \ge m + 2 + e(m) \ge 2m - 1$ for every $m \ge 2$ (check: for $m=2$, $4 \ge 3$; for $m=3$, $5 \ge 5$; for $m=4$, $7 \ge 7$; for $m \ge 5$, $2m-1 = m + 2 + (m-3)$). By Theorem~\ref{thm:egz}, write $A = Z \sqcup W$ with $|Z| = m$ and $\sum_{z \in Z} z \equiv 0 \pmod m$. Then $|W| = |A| - m$, and:
+For the base case $q = 1$ ($\ell = m+1$), notice $|A| \ge m + 2 + e(m) \ge 2m - 1$ for every $m \ge 2$ (the left-hand bound is $5,5,7$ for $m=2,3,4$ respectively, and $2m-1$ thereafter). By Theorem~\ref{thm:egz}, write $A = Z \sqcup W$ with $|Z| = m$ and $\sum_{z \in Z} z \equiv 0 \pmod m$. Then $|W| = |A| - m$, and:
 \begin{itemize}[leftmargin=1.8em]
 \item If $W$ contains two distinct elements $w_1 \equiv w_2 \pmod m$, then $(w_1 :: Z)$ has length $m+1$ and sum $w_1 + 0 \equiv w_2 \pmod m$, giving a solution with $y = w_2$.
-\item Otherwise all elements of $W$ have distinct residues modulo $m$. When $m=2$, $|W| \ge 3$ forces a repetition by pigeonhole. When $m=3,4$, $|W| \ge m$ forces all $m$ residues to appear in $W$, whereas for $m \ge 5$, $|W| \ge m-1$. Take any $z \in Z$ and let $Z' = Z \setminus \{z\}$ (of size $m-1$ and sum $\equiv -z \pmod m$). Using $(m+1)$-tuples $w_1 + w_2 + \sum Z' \equiv w_1 + w_2 - z \pmod m$ (where $w_1, w_2 \in W$ are distinct) to match a third element $y \in W \setminus \{w_1, w_2\}$ or $z$ itself: since distinct residues in $W$ have at least $m-1$ values (or $m$ when $m \le 4$), the map $w \mapsto w + w_0 - z \pmod m$ either hits another element of $W$ (when $|W|=m$ or via non-identity shift) or cycles cleanly; when $m \ge 5$ and $|W|=m-1$, wait---if $W$ misses exactly one residue $r_0 \bmod m$, let $S = \sum_{w \in W} w$; one checks in \texttt{extremal\_upper\_base\_nodup} that either an unused $w_1 \in W$ yields $(w_1 + w_2 - z) \equiv y \in W \setminus \{w_1,w_2\}$ by pigeonhole on $m-1 \ge 4$ distinct residues (choosing $w_1$ such that $(w_1 - z) \not\equiv 0$ and avoiding collisions with $\{w_1, z\}$). Indeed, if $w_1 \in W$ satisfies $w_1 - z \not\equiv 0 \pmod m$ (which exists because $|W| \ge m-1 \ge 2$), the bijection $x \mapsto x + (w_1 - z) \pmod m$ maps $W \setminus \{w_1\}$ (size $\ge m-2$) into residues mod $m$; since $w_1 + (w_1 - z)$ cannot hit $w_1$ and at most one preimage maps to the at most one missing residue (and $m \ge 5 \implies m-2 \ge 3$, avoiding $w_1$ leaves a valid target $y \in W \setminus \{w_1, w_2\}$ when $m \ge 5$, while $|W|=m$ handles $m \in \{3,4\}$ directly!).
+\item Suppose the residues in $W$ are distinct. For $m=2$, this is impossible since $|W|\ge3$. Otherwise $W$ covers all residues for $m=3,4$, or misses at most one for $m\ge5$. Choose $z\in Z$ and $w_1\in W$ with $w_1\not\equiv z\pmod m$. On the residues of $W\setminus\{w_1\}$, the map $w_2\mapsto w_2+w_1-z\bmod m$ is injective and has no fixed points. Exclude a target equal to the residue of $w_1$ and also any missing residue. The domain has at least two elements and there is only one possible exclusion for $m=3,4$; for $m\ge5$ it has at least three elements and there are at most two exclusions. Thus the image of some $w_2$ is the residue of an element $y\in W\setminus\{w_1,w_2\}$. The summands $(Z\setminus\{z\})\cup\{w_1,w_2\}$ have length $m+1$ and sum congruent to $y$.
 \end{itemize}
 For the inductive step from $q$ to $q+1$, assume $|A| \ge M_m((q+1)m+1) + 1 = M_m(qm+1) + m + 1 \ge 2m - 1$. Apply Theorem~\ref{thm:egz} to extract $Z \subset A$ with $|Z| = m$ and $\sum Z \equiv 0 \pmod m$. Then $A \setminus Z$ has size $\ge M_m(qm+1) + 1$, so by the inductive hypothesis $A \setminus Z$ has a weak $(qm+1)$-Schur solution $(X, y)$. Prepending $Z$ to $X$ preserves all congruences since $\sum Z \equiv 0 \pmod m$, yielding a weak $((q+1)m+1)$-Schur solution $(Z \cup X, y)$ in $A$.
 
 \medskip
 \noindent\textbf{Lower bound.} We exhibit explicit WSF profiles matching $M_m(qm+1)$:
 \begin{itemize}[leftmargin=1.8em]
-\item For $m \in \{2,3\}$: take $qm+1$ elements $\equiv 0 \pmod m$ and $1$ element $\equiv 1 \pmod m$ (size $qm+2$). Any $(qm+1)$-subset contains either only zeros (leaving only $1$ or $0$ outside, and $0 \not\equiv 1$) or $qm$ zeros and the unique $1$ (leaving only zeros outside, and $1 \not\equiv 0$). (\texttt{twoClass\_wsf\_capOne}.)
+\item For $m \in \{2,3\}$: take $qm+1$ elements $\equiv 0 \pmod m$ and $1$ element $\equiv 1 \pmod m$ (size $qm+2$). Any $(qm+1)$-subset contains either only zeros (leaving the unique $1$-residue element outside, with $0\not\equiv 1\pmod m$) or $qm$ zeros and the unique $1$ (leaving only zeros outside, and $1 \not\equiv 0$). (\texttt{twoClass\_wsf\_capOne}.)
 \item For $m = 4$: take $2q+1$ elements $\equiv 0 \pmod 4$, $1$ element $\equiv 1 \pmod 4$, and $2q+1$ elements $\equiv 2 \pmod 4$ (size $4q+3$). By dual characterization on sets $B$ of size $4q+3$, $B$ has a $(4q+1)$-Schur solution iff there exist distinct $y, z \in B$ with $2y + z \equiv \sum B \pmod 4$ (\texttt{mod4\_sol\_iff\_dual}). Here $\sum B \equiv 0 + 1 + 2(2q+1) \equiv 3 \pmod 4$, whereas for any distinct $y, z \in B$ with $y,z \in \{0,1,2\} \pmod 4$ and at most one $1 \bmod 4$, $2y + z \not\equiv 3 \pmod 4$ in all $8$ realizable cases! (\texttt{mod4\_extremal\_wsf}.)
 \item For $m \ge 5$: take $qm-1$ elements $\equiv 0 \pmod m$ and $m-1$ elements $\equiv 1 \pmod m$ (size $qm+m-2 = (qm+1)+(m-3)$). In any $(qm+1)$-subset $X$ with $t$ ones ($1 \le t \le m-1$ since $|C_0| = qm-1 < qm+1$), $\sum X \equiv t \pmod m$. Since $t \le m-1$ and $t$ cannot be $0$ (forcing $qm+1$ zeros, impossible) and if $t = m-1$ there are no ones left outside $X$ (so $y \equiv 0 \not\equiv m-1$), the only way $y \equiv t \pmod m$ can occur is $t=1$, which would require $qm$ zeros in $X$---impossible since $|C_0| = qm-1$! (\texttt{twoClass\_wsf\_split}.)
 \end{itemize}
@@ -116,9 +129,9 @@ For the inductive step from $q$ to $q+1$, assume $|A| \ge M_m((q+1)m+1) + 1 = M_
 Since every color class in a valid $k$-coloring of $[1,n]$ is WSF modulo $m$, Theorem~\ref{thm:A} immediately yields a linear upper bound.
 
 \begin{theorem}[Theorem B, \texttt{ws\_upper\_congruent}, \texttt{ws\_exact\_dvd}, \texttt{ws\_exact\_half\_even}, \texttt{ws\_exact\_l\_one}]\label{thm:B}
-Let $m, k, q \ge 1$.
+The parameter ranges for each assertion are as follows.
 \begin{enumerate}[leftmargin=1.8em]
-\item \textbf{Universal upper bound:} If $m \ge 2$ and $q \ge 1$, then $\WS_m(k, qm+1) \le k \cdot M_m(qm+1)$.
+\item \textbf{Universal upper bound:} If $m \ge 2$, $k \ge 1$, and $q \ge 1$, then $\WS_m(k, qm+1) \le k \cdot M_m(qm+1)$.
 \item \textbf{Divisible color count ($m \mid k$):} For all $m \ge 2$, $q \ge 1$, and $s \ge 1$,
 \[
 \WS_m(sm, qm+1) = sm \cdot M_m(qm+1).
@@ -132,15 +145,15 @@ Let $m, k, q \ge 1$.
 \end{theorem}
 
 \begin{proof}[Proof sketch (formalized in \texttt{ModularWeakSchur/MultiColor.lean})]
-The heart of the lower bounds is a general residue-packing theorem (\texttt{validColoring\_of\_residueSpec}): given any nonnegative matrix $\text{spec} : \text{Fin}\,k \times \text{Fin}\,m \to \mathbb{N}$ whose column sums match the exact residue frequencies $\#\{x \in [1,n] : x \equiv r \pmod m\}$, the greedy rank-based packing function $\texttt{packColor}$ assigns each $x \in [1,n]$ via its rank $\lfloor(x-1)/m\rfloor$ inside residue class $x \bmod m$, guaranteeing that color class $c$ has exact residue profile $(\text{spec}(c,0),\dots,\text{spec}(c,m-1))$.
+Given a nonnegative matrix with one row per color and one column per residue, suppose its column sums match the residue frequencies of $[1,n]$. The greedy function \texttt{packColor} assigns each integer $x$ using its zero-based rank $\lfloor(x-1)/m\rfloor$ among integers of its residue, yielding the prescribed profile. Column matching alone does not ensure a valid coloring: each row must also exclude weak Schur solutions. The Lean packing theorem \texttt{validColoring\_of\_residueSpec} takes both hypotheses. Here the row hypotheses follow from the indicated constructions.
 \begin{itemize}[leftmargin=1.8em]
-\item For $k = sm$, cyclically shifting the canonical extremal profile \texttt{baseProfile} across $m$ consecutive colors sums to $(M_m(qm+1), \dots, M_m(qm+1))$, matching all $m$ residue counts of $[1, sm M_m(qm+1)]$.
+\item For $k = sm$, cyclically shifting the canonical extremal profile \texttt{baseProfile} across $m$ consecutive colors sums to $(M_m(qm+1), \dots, M_m(qm+1))$, matching all $m$ residue counts of $[1, sm M_m(qm+1)]$. The shifts preserve WSF because translating all entries by a residue $a$ changes the difference of the two sides by $(\ell-1)a\equiv0\pmod m$.
 \item For $m = 2t \ge 6$ and $q = 2r+1$, notice $M_m(qm+1) = (2r+1)m + m - 2 = 2\bigl((r+1)m - 1\bigr)$. Pairing residues $\{2j, 2j+1\} \bmod 2t$ into $t$ disjoint adjacent pairs, each assigned $(q_0, q_1) = (r+1, r+1)$ (with $q_0+q_1 = 2r+2 = q+1$ and $\text{cap} = (r+1)m-1$ in each of the two classes), satisfies \texttt{twoClass\_wsf\_split} while summing across $t$ pairs to $(r+1)m-1$ per residue, scaling cleanly by $s$.
-\item For $\ell = 1$, $[1, km]$ takes $\text{spec}(c,r) = 1$, while $[1, km+1]$ contains $k+1$ numbers $\equiv 1 \pmod m$, forcing two elements of the same color and residue by pigeonhole.
+\item For $\ell = 1$, $[1, km]$ takes $\text{spec}(c,r) = 1$, while $[1, km+1]$ contains $k+1$ numbers congruent to $1$ modulo $m$, forcing two elements of the same color and residue by pigeonhole.
 \end{itemize}
 \end{proof}
 
-\section{Complete All-\texorpdfstring{$k$}{k} Solution for Modulus Four (Theorem C)}
+\section{Modulus Four in the Congruent Regime (Theorem C)}
 
 When $m=4$ and $k$ is odd, the upper bound $k M_4(4q+1) = k(4q+3)$ is \emph{not} achievable. Remarkably, the deficit is always exactly $1$.
 
@@ -179,12 +192,14 @@ On the other hand, since $k$ and $4q+3$ are both odd, $n$ is odd, so $[1,n]$ con
 Thus $0 \equiv 1 \pmod{4q+1}$, impossible since $4q+1 \ge 5$.
 
 \medskip
-\noindent\textbf{Lower bound (\texttt{ws4\_lower\_all}).} Write $k = 4s + r$ with $r = k \bmod 4 \in \{0,1,2,3\}$, and set $n = k(4q+3) - (k \bmod 2)$. Define the four cyclic shifts $B_j$ of the extremal $m=4$ profile and the balanced profile $C_1$:
+\noindent\textbf{Lower bound ({\mdseries\texttt{ws4\_lower\_all}}).} Write $k = 4s + r$ with $r = k \bmod 4 \in \{0,1,2,3\}$, and set $n = k(4q+3) - (k \bmod 2)$. Define the four cyclic shifts $B_j$ of the extremal $m=4$ profile and the balanced profile $C_1$:
 \[
-B_0 = (2q+1,\, 1,\, 2q+1,\, 0),\quad
-B_1 = (0,\, 2q+1,\, 1,\, 2q+1),\quad
-B_2 = (2q+1,\, 0,\, 2q+1,\, 1),\quad
-B_3 = (1,\, 2q+1,\, 0,\, 2q+1),
+\begin{aligned}
+B_0 &= (2q+1,\,1,\,2q+1,\,0),&
+B_1 &= (0,\,2q+1,\,1,\,2q+1),\\
+B_2 &= (2q+1,\,0,\,2q+1,\,1),&
+B_3 &= (1,\,2q+1,\,0,\,2q+1).
+\end{aligned}
 \]
 \[
 C_1 = (q,\, q+1,\, q+1,\, q).
@@ -193,7 +208,7 @@ Notice $B_0+B_1+B_2+B_3 = (4q+3,\,4q+3,\,4q+3,\,4q+3)$ componentwise, each $B_j$
 \begin{center}
 \begin{tabular}{@{}lll@{}}
 \toprule
-$k \bmod 4$ & Remainder color profiles & Target $[1,n]$ residue counts minus $s(4q+3)$ \\
+$k \bmod 4$ & Remainder color profiles & \shortstack[l]{Target residue counts\\minus $s(4q+3)$} \\
 \midrule
 $0$ & $\emptyset$ & $(0, 0, 0, 0)$ \\
 $1$ & $C_1$ & $(q, q+1, q+1, q)$ \\
@@ -209,28 +224,31 @@ matches the exact residue frequencies of $[1,n]$ in every case, completing the p
 
 The complete Lean~4.14.0 formalization resides in \texttt{ModularWeakSchur/}:
 \begin{itemize}[leftmargin=1.8em,itemsep=1pt]
-\item \texttt{ModularWeakSchur/Defs.lean}: weak Schur predicates, \texttt{ValidColoring}, \texttt{IsModularWeakSchur}, \texttt{extremalSize}.
-\item \texttt{ModularWeakSchur/EGZ.lean}: first-principles proof of Theorem~\ref{thm:egz} (\texttt{egz\_weighted}, \texttt{egz}).
-\item \texttt{ModularWeakSchur/Extremal.lean}: Theorem~\ref{thm:A} (\texttt{extremal\_upper}, \texttt{extremal\_lower}) and $m=4$ dual/balanced/extremal lemmas.
-\item \texttt{ModularWeakSchur/MultiColor.lean}: Theorem~\ref{thm:B} (\texttt{ws\_upper\_congruent}, \texttt{validColoring\_of\_residueSpec}, \texttt{ws\_exact\_dvd}, \texttt{ws\_exact\_half\_even}, \texttt{ws\_exact\_l\_one}).
-\item \texttt{ModularWeakSchur/ModFour.lean}: Theorem~\ref{thm:C} (\texttt{mod4\_extremal\_odd\_count}, \texttt{ws4\_upper\_odd}, \texttt{ws4\_lower\_all}, \texttt{ws4\_exact\_all}).
+\item \texttt{Defs.lean}: weak Schur predicates and the extremal-size and coloring definitions.
+\item \texttt{EGZ.lean}: first-principles proof of weighted and unweighted EGZ.
+\item \texttt{Extremal.lean}: extremal cardinalities and the modulus-four duality and profile lemmas.
+\item \texttt{MultiColor.lean}: residue-profile packing, the general bound, and the exact color families.
+\item \texttt{ModFour.lean}: parity obstruction, mod-four constructions, and the exact formula.
 \item \texttt{Audit.lean}: uncached \texttt{\#print axioms} check across all 12 top-level theorems.
 \end{itemize}
 
-Following deletion of \texttt{.lake}, an uncached \texttt{lake build} succeeded with exit code~$0$ and zero warnings. Running \texttt{lake env lean Audit.lean} confirmed that every single one of the 12 audited theorems depends exclusively on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}, with zero occurrences of \texttt{sorry}, custom \texttt{axiom}, or \texttt{native\_decide} across all Lean files.
+To reproduce the formal verification, build with Lean~4.14.0 from a fresh build directory and run \texttt{lake env lean --trust=0 Audit.lean}. The twelve listed declarations depend only on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}; these standard axioms are not an axiom-free result. See the repository for the build instructions and the Lean-source scan.
 
-An independent Python script (\texttt{scripts/verify\_numerical.py}) cross-checked:
-(1) $1{,}279$ exhaustive small residue-count multisets confirming $M_m(qm+1)$ tightness;
-(2) all $44$ grid pairs $(m,q) \in [2,12]\times[1,4]$ for Theorem~A;
-(3) $63+36+48=147$ explicit Theorem~B colorings;
-(4) $64$ Theorem~C colorings for $(k,q) \in [1,16]\times[1,4]$; and
-(5) exact symmetry-broken backtracking proving $\WS_4(1,5)=6$, $\WS_4(1,9)=10$, and $\WS_4(2,5)=14$.
-
+The separate Python script checks these results on finite test ranges: small-parameter multiset searches for Theorem~A (find a witness at size $M$ and exhaust the capped profiles of size $M+1$), feasibility and one-element extensions of its canonical profiles on a larger grid, exact constructed colorings for Theorems~B and~C, and independent exhaustive feasibility at $n$ and infeasibility at $n+1$ for selected small cases of Theorem~C, including $\WS_4(1,5)=6$, $\WS_4(1,9)=10$, and $\WS_4(2,5)=14$. A single-profile extension check is not an exhaustive upper-bound check for a parameter pair. Numerical checks corroborate, but are not used by, the kernel proofs.
 \begin{thebibliography}{9}
+\bibitem{MathlibEGZ}
+Mathlib contributors, \emph{Erd\H{o}s--Ginzburg--Ziv theorem in Lean},
+\href{https://leanprover-community.github.io/mathlib4_docs/Mathlib/Combinatorics/Additive/ErdosGinzburgZiv.html}{Mathlib documentation}.
+
+\bibitem{IsabelleEGZ}
+A.~Freitas Ramos, D.~Barros Hulak, and R.~J.~G.~B.~de Queiroz,
+\emph{Erdos-Ginzburg-Ziv}, Archive of Formal Proofs (2026).
+\href{https://isa-afp.org/entries/Erdos_Ginzburg_Ziv.html}{Isabelle/HOL entry}.
 \bibitem{CRS2013}
 J.~Chappelon, M.~P. Revuelta, and M.~I. Sanz,
 \emph{Modular Schur numbers},
 Electronic Journal of Combinatorics \textbf{20}(2) (2013), \#P61.
+\href{https://arxiv.org/abs/1306.5635}{arXiv:1306.5635}.
 
 \bibitem{EGZ1961}
 P.~Erd\H{o}s, A.~Ginzburg, and A.~Ziv,
@@ -240,7 +258,8 @@ Bull.\ Res.\ Council Israel \textbf{10F} (1961), 41--43.
 \bibitem{RJ2025}
 J.~D'Orville, K.~A. Sim, K.~B. Wong, and C.~K. Ho,
 \emph{Modular generalisations of weak Schur numbers},
-The Ramanujan Journal \textbf{67} (2025), Article~84 (abstract accessible online; full text paywalled).
+The Ramanujan Journal \textbf{67} (2025), Article~84.
+\href{https://doi.org/10.1007/s11139-025-01123-5}{doi:10.1007/s11139-025-01123-5} (abstract consulted).
 \end{thebibliography}
 
 \end{document}
