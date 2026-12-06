@@ -1,6 +1,8 @@
 # Modular Weak Schur Numbers in the Congruent Regime (`modular-weak-schur-congruent`)
 
-Self-contained **Lean 4.14.0** proofs for modular generalized weak Schur numbers in the congruent regime $\ell = qm + 1$ ($q \ge 1$), including an exact formula for all positive color counts modulo $4$. The proofs use Lean `Init`, not Mathlib. The 12 headline declarations audited in [Audit.lean](Audit.lean) depend only on standard Lean axioms (`propext`, `Classical.choice`, and `Quot.sound`).
+**Release v2.0.0.** Adds the all-color modulus-five formula and eventual periodicity for every positive modulus and color count. See the [release notes](docs/RELEASE-v2.0.0.md).
+
+Self-contained **Lean 4.14.0** proofs for modular generalized weak Schur numbers in the congruent regime $\ell = qm + 1$ ($q \ge 1$), including the complete formulas modulo $4$ and $5$. The project also proves an eventual-periodicity theorem for arbitrary fixed modulus and color count. The proofs use Lean `Init`, not Mathlib. The declarations audited in [Audit.lean](Audit.lean) depend only on standard Lean axioms (`propext`, `Classical.choice`, and `Quot.sound`).
 
 ---
 
@@ -22,14 +24,18 @@ Let $\mathrm{WS}_m(k, \ell)$ be the largest integer $n$ such that $\{1, \dots, n
    - Extremal odd-count dichotomy (`mod4_extremal_odd_count`): for $q \ge 1$, every weakly $(4q+1)$-sum-free set modulo $4$ of size $4q+3$ has either $1$ or $4q+2$ odd integers.
    - Complete exact formula for all $k \ge 1, q \ge 1$ (`ws4_exact_all`):
      $$\mathrm{WS}_4(k, 4q+1) = k(4q+3) - (k \bmod 2).$$
+5. **Theorem D — Exact Modulus-Five Formula ([`ws5_exact_all`](ModularWeakSchur/ModFive.lean)):** For $k,q\ge1$, let $M=5q+3$. Then $\mathrm{WS}_5(k,5q+1)$ is $kM-2$ for $k=1,2$, $3M-1$ for $k=3$, and $kM$ for $k\ge4$. There are exactly $20q+10$ extremal residue-count profiles. The lower bound uses twenty explicit affine templates and block concatenation.
+6. **Theorem E — Eventual Periodicity ([`ws_eventually_periodic_positive`](ModularWeakSchur/Periodicity.lean)):** For each fixed $m,k\ge1$, the excess $\mathrm{WS}_m(k,qm+1)-k(qm+1)$ is eventually periodic as a function of $q$, with period $m$ (the minimal eventual period may be a proper divisor). The proof uses Hall's theorem and no numerical enumeration.
 
----
+The [extension report and complete template appendix](docs/MODULUS_FIVE_AND_PERIODICITY.md) give mathematical proofs of D and E. Lean proves D's all-color formula and the necessary extremal profile classification. The count of exactly $20q+10$ profiles is justified in the mathematical text and checked on a finite grid, not asserted as a separate Lean theorem. E is also a Lean theorem: it gives the same offset $d$ for the two exact values at $q$ and $q+m$ for every sufficiently large $q$. For $m=1$ the excess is identically zero (`ws_mod_one_exact`). For $m\ge2$ the kernel proof takes a recurring bounded residue pattern, obtains an integer slope via Hall matching, and uses it to extend the coloring. The general proof is independent of the finite numerical checks.
 
 ## Prior Work and Verification Scope
 
-[Chappelon, Revuelta Marchena, and Sanz Domínguez (2013)](https://doi.org/10.37236/2374) settled moduli $1,2,3$; their results already cover the $m=2,3$ cases of A and B here. The abstract of [D’Orville, Sim, Wong, and Ho (2025)](https://doi.org/10.1007/s11139-025-01123-5) reports exact single-color values for sufficiently large $\ell$ and, separately, multi-color values for prime $m$ with $\ell \not\equiv 1 \pmod m$ and sufficiently large $k,\ell$. The 2025 full text was not available for comparison. No first-publication claim is made for A–C. See the [literature and priority audit](docs/CANDIDATE_SCREENING.md) for what was and was not checked.
+[Chappelon, Revuelta Marchena, and Sanz Domínguez (2013)](https://doi.org/10.37236/2374) settled moduli $1,2,3$; their results already cover the $m=2,3$ cases of A and B here. The abstract of [D’Orville, Sim, Wong, and Ho (2025)](https://doi.org/10.1007/s11139-025-01123-5) reports exact single-color values for sufficiently large $\ell$ and, separately, multi-color values for prime $m$ with $\ell \not\equiv 1 \pmod m$ and sufficiently large $k,\ell$. The 2025 full text was not available for comparison. No first-publication claim is made for A–E. See the [literature and priority audit](docs/CANDIDATE_SCREENING.md) for what was and was not checked.
 
-The unbounded claims A–C are Lean theorems. The independent Python checks cover selected finite cases: exhaustive capped-profile exclusion for eight upper-bound instances of A, construction checks on wider grids, and full optimality searches for three small cases of C. See the [numerical verification report](docs/NUMERICAL_VERIFICATION.md) for exact coverage.
+The large-parameter prime result announced in the 2025 abstract does not overlap D's congruent multicolor domain. The full text could overlap D in other ways, especially at $k=1$; our accessible-source search found no exact match for D's all-parameter formula or E, not evidence of first publication.
+
+The unbounded coloring claims A–E are Lean theorems. The independent Python checks cover selected finite cases: exhaustive capped-profile exclusion for eight upper-bound instances of A, construction checks on wider grids, and full optimality searches for three small cases of C. See the [numerical verification report](docs/NUMERICAL_VERIFICATION.md) for exact coverage.
 
 ## Repository Structure
 
@@ -40,13 +46,17 @@ The unbounded claims A–C are Lean theorems. The independent Python checks cove
 | [ModularWeakSchur/Extremal.lean](ModularWeakSchur/Extremal.lean) | Theorem A (`extremal_upper`, `extremal_lower`) and $m=4$ dual lemmas |
 | [ModularWeakSchur/MultiColor.lean](ModularWeakSchur/MultiColor.lean) | Theorem B (`ws_upper_congruent`, `validColoring_of_residueSpec`, exact families) |
 | [ModularWeakSchur/ModFour.lean](ModularWeakSchur/ModFour.lean) | Theorem C (`mod4_extremal_odd_count`, `ws4_upper_odd`, `ws4_lower_all`, `ws4_exact_all`) |
-| [Audit.lean](Audit.lean) | Kernel `#print axioms` check across all 12 main theorems |
+| [ModularWeakSchur/ModFive.lean](ModularWeakSchur/ModFive.lean) | Theorem D (`ws5_exact_all`), with extremal profiles, upper obstructions and exact affine constructions |
+| [ModularWeakSchur/Periodicity.lean](ModularWeakSchur/Periodicity.lean) | Theorem E (`ws_eventually_periodic_positive`); bounded complements, affine pumping, and integer transportation |
+| [Audit.lean](Audit.lean) | Kernel `#print axioms` check for the 29 audited declarations |
+| [scripts/mod5_certificates.json](scripts/mod5_certificates.json) | Machine-readable data for the twenty modulus-five affine templates |
 | [scripts/verify_numerical.py](scripts/verify_numerical.py) | Independent finite Python checks (not a proof of the general formulas) |
 | [paper/paper-en.tex](paper/paper-en.tex) / [paper-en.pdf](paper-en.pdf) | Full English research paper (LaTeX + PDF) |
 | [paper/paper-zh.tex](paper/paper-zh.tex) / [paper-zh.pdf](paper-zh.pdf) | Full Chinese research paper (XeLaTeX + PDF) |
 | [docs/AXIOM_AUDIT.md](docs/AXIOM_AUDIT.md) | Clean-build and axiom-audit record |
 | [docs/NUMERICAL_VERIFICATION.md](docs/NUMERICAL_VERIFICATION.md) | Numerical verification summary & observed outputs |
 | [docs/CANDIDATE_SCREENING.md](docs/CANDIDATE_SCREENING.md) | Theorem-by-theorem literature and priority audit |
+| [docs/MODULUS_FIVE_AND_PERIODICITY.md](docs/MODULUS_FIVE_AND_PERIODICITY.md) | Detailed proof and all 20 affine templates for D; general periodicity proof for E |
 | [docs/REPRODUCTION.md](docs/REPRODUCTION.md) | Full build & verification commands |
 | [verify.ps1](verify.ps1) | End-to-end automated verification script |
 

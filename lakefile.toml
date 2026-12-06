@@ -1,5 +1,5 @@
 name = "modular-weak-schur-congruent"
-version = "0.1.0"
+version = "2.0.0"
 defaultTargets = ["ModularWeakSchur"]
 
 [[lean_lib]]

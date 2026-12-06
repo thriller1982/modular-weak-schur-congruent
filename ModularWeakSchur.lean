@@ -3,3 +3,5 @@ import ModularWeakSchur.EGZ
 import ModularWeakSchur.Extremal
 import ModularWeakSchur.MultiColor
 import ModularWeakSchur.ModFour
+import ModularWeakSchur.ModFive
+import ModularWeakSchur.Periodicity

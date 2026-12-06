@@ -8,9 +8,16 @@ A: Find witnesses at M and exhaust capped residue profiles at M+1 in eight
 B: Check constructed colorings for the three exact families on finite grids.
 C: Check constructed colorings for k=1..16, q=1..4 and independently
    certify three small exact values by exhaustive backtracking.
+Additional experiments: exact small-moduli profile searches, modulus-five
+affine certificate replay, and finite upper/lower cross-checks. The script
+does not verify the general eventual-periodicity proof.
 """
 
-from typing import Dict, List, Optional, Tuple
+import json
+from functools import lru_cache
+from itertools import combinations_with_replacement, product
+from pathlib import Path
+from typing import Iterator, List, Optional, Set, Tuple
 
 if not __debug__:
     raise SystemExit("Verification requires assertions: do not use -O or PYTHONOPTIMIZE.")
@@ -325,6 +332,223 @@ def verify_theorem_c_exhaustive_small() -> List[Tuple[int, int, int, bool, bool]
     return results
 
 
+def exact_ws_from_profiles(m: int, k: int, q: int) -> int:
+    """Small congruent cases only: exact search, not a periodicity proof."""
+    l = q * m + 1
+    cap = extremal_size(m, q)
+    profiles = [
+        row for row in product(range(l + 1), repeat=m)
+        if 0 < sum(row) <= cap and is_multiset_wsf(m, l, row)
+    ]
+    profiles.sort(key=lambda row: (-sum(row), row))
+
+    @lru_cache(maxsize=16384)
+    def feasible(remaining: Tuple[int, ...], colors: int) -> bool:
+        total = sum(remaining)
+        if total == 0:
+            return True  # Empty colors are allowed.
+        if colors == 0 or total > colors * cap:
+            return False
+        # An arbitrary uncolored point belongs to some class. Fix its residue
+        # and call that class first; class labels carry no constraints.
+        pivot = max(range(m), key=remaining.__getitem__)
+        min_size = total - (colors - 1) * cap
+        for row in profiles:
+            if sum(row) < min_size:
+                break
+            if row[pivot] and all(a <= b for a, b in zip(row, remaining)):
+                if feasible(tuple(b - a for a, b in zip(row, remaining)), colors - 1):
+                    return True
+        return False
+
+    # cap is the already-established single-color bound; the exact decision
+    # search works with profiles within it, independently of any k-formula.
+    for n in range(k * cap, -1, -1):
+        frequencies = tuple(n // m + int(1 <= r <= n % m) for r in range(m))
+        if feasible(frequencies, k):
+            return n
+    raise AssertionError("The empty interval must be feasible")
+
+
+def verify_small_exact_profiles() -> None:
+    """Check concrete q -> q+m offsets, not the general eventual assertion."""
+    exact = {}
+    for m, last in ((2, 5), (3, 6)):
+        for q in range(1, last + 1):
+            observed = [exact_ws_from_profiles(m, k, q) for k in range(1, 7)]
+            exact[m, q] = observed
+            print(f"  Small exact profile search: m={m}, q={q}, k=1..6: {observed}")
+    comparisons = 0
+    for m, qs in ((2, range(1, 4)), (3, range(2, 4))):
+        for q in qs:
+            for k, (before, after) in enumerate(zip(exact[m, q], exact[m, q+m]), 1):
+                assert after - before == k * m * m, (m, k, q, before, after)
+                comparisons += 1
+    # The unqualified period from q=1 would be false: mod 3, 2 colors.
+    assert exact[3, 4][1] - exact[3, 1][1] != 2 * 3 * 3
+    print(f"[Periodicity] 66 exact small values, {comparisons} q-shift comparisons; "
+          "confirmed m=3, k=2, q=1 is a preperiod exception: PASS")
+
+
+def mod5_frequencies(n: int) -> Tuple[int, ...]:
+    # [1,n] includes floor(n/5) multiples of five.
+    return tuple((n + (5 - r) % 5) // 5 for r in range(5))
+
+
+def columns(rows: List[Tuple[int, ...]]) -> Tuple[int, ...]:
+    return tuple(sum(col) for col in zip(*rows))
+
+
+def weakly_free_by_omissions(row: Tuple[int, ...], l: int) -> bool:
+    """Independent complement check: pick y, then omit d more occurrences."""
+    total = sum(row)
+    if total <= l:
+        return True
+    d = total - l - 1
+    charge = sum(r * count for r, count in enumerate(row))
+    support = [r for r, count in enumerate(row) if count]
+
+    def sums_after_removing(y: int) -> Set[int]:
+        # Choose exactly d further occurrences by residue multiplicity,
+        # without expanding a row into individual points.
+        states = {(0, 0)}
+        for r in support:
+            cap = min(row[r] - int(r == y), d)
+            states = {(used + take, (value + take * r) % 5)
+                      for used, value in states
+                      for take in range(min(cap, d - used) + 1)}
+        return {value for used, value in states if used == d}
+
+    return all((charge - 2 * y) % 5 not in sums_after_removing(y) for y in support)
+
+
+def mod5_center_and_endpoints(row: Tuple[int, ...]) -> Tuple[int, List[int]]:
+    center = (2 * sum(r * count for r, count in enumerate(row))) % 5
+    exterior = [r for r, count in enumerate(row) if r != center and count > 0]
+    assert len(exterior) == 2 and row[center] <= 1, row
+    a, b = exterior
+    assert (a + b - 2 * center) % 5 == 0, row
+    expected = 1 if row[center] else 4
+    assert row[a] % 5 == row[b] % 5 == expected, row
+    return center, exterior
+
+
+def verify_mod5_affine_templates(data: dict) -> int:
+    assert set(data) == {"3", "4", "6", "7"}
+    count = 0
+    for sk, cases in data.items():
+        k = int(sk)
+        assert set(cases) == {"1", "2", "3", "4", "5"}
+        for sq, item in cases.items():
+            q = int(sq)
+            l = 5 * q + 1
+            ceiling = l + 2
+            assert set(item) == {"base", "slope"}, (k, q)
+            base = [tuple(row) for row in item["base"]]
+            slope = [tuple(row) for row in item["slope"]]
+            assert len(base) == len(slope) == k, (k, q)
+            assert all(len(row) == 5 and all(type(x) is int and x >= 0 for x in row)
+                       for row in base + slope), (k, q)
+            assert columns(base) == mod5_frequencies(k * ceiling - int(k == 3)), (k, q)
+            assert columns(slope) == (k,) * 5, (k, q)
+            for i, (start, delta) in enumerate(zip(base, slope)):
+                assert sum(delta) == 5 and weakly_free_by_omissions(start, l), (k, q, i)
+                deficit_one = k == 3 and i == 2
+                assert sum(start) == ceiling - deficit_one, (k, q, i)
+                # Along q -> q+5t, add 5t*delta. Row totals increase by
+                # 25t and all charge/multiplicity residues stay unchanged.
+                if deficit_one:
+                    sole_output = 3 * sum(r * x for r, x in enumerate(start)) % 5
+                    assert start[sole_output] == delta[sole_output] == 0, (k, q, i)
+                else:
+                    _, exterior = mod5_center_and_endpoints(start)
+                    assert all(not x or r in exterior for r, x in enumerate(delta)), (k, q, i)
+            count += 1
+    return count
+
+
+def mod5_construction(k: int, q: int, data: dict) -> List[Tuple[int, ...]]:
+    def base_rows(s: int) -> List[Tuple[int, ...]]:
+        if s == 1:
+            return [mod5_frequencies(5 * q + 1)]
+        if s == 2:
+            return [(0, 0, 2 * q, q + 1, 2 * q + 1), (2 * q, 2 * q + 1, 1, q, 0)]
+        if s == 5:
+            row = (4, 5 * q - 1, 0, 0, 0)
+            return [row[i:] + row[:i] for i in range(5)]
+        if s == 8:
+            four = base_rows(4)
+            return four + [row[-2:] + row[:-2] for row in four]
+        t, r = divmod(q - 1, 5)
+        item = data[str(s)][str(r + 1)]
+        return [tuple(x + 5 * t * y for x, y in zip(row, delta))
+                for row, delta in zip(item["base"], item["slope"])]
+
+    if k < 4:
+        return base_rows(k)
+    quotient, r = divmod(k - 4, 5)
+    return base_rows(r + 4) + base_rows(5) * quotient
+
+
+def profiles_of_size(n: int, m: int) -> Iterator[Tuple[int, ...]]:
+    if m == 1:
+        yield (n,)
+    else:
+        for first in range(n + 1):
+            for rest in profiles_of_size(n - first, m - 1):
+                yield (first,) + rest
+
+
+def verify_mod5_small_exact_values() -> int:
+    for q in range(1, 6):
+        l = 5 * q + 1
+        ceiling = l + 2
+        # Independently enumerate all weakly-free maximum-size profiles.
+        maximal = {p for p in profiles_of_size(ceiling, 5) if weakly_free_by_omissions(p, l)}
+        assert len(maximal) == 20 * q + 10, q
+        for p in maximal:
+            mod5_center_and_endpoints(p)
+        assert not any(weakly_free_by_omissions(p, l) for p in profiles_of_size(ceiling + 1, 5)), q
+        # At one past the claimed threshold, a two-coloring would use
+        # one maximum-size class; a three-coloring would use three.
+        assert not weakly_free_by_omissions(mod5_frequencies(l + 1), l), q
+        budget_two = mod5_frequencies(2 * ceiling - 1)
+        for a in maximal:
+            other = tuple(x - y for x, y in zip(budget_two, a))
+            assert min(other) < 0 or not weakly_free_by_omissions(other, l), (q, a)
+        budget_three = mod5_frequencies(3 * ceiling)
+        for a, b in combinations_with_replacement(sorted(maximal), 2):
+            assert tuple(x - y - z for x, y, z in zip(budget_three, a, b)) not in maximal, (q, a, b)
+    return 5
+
+
+def verify_mod5() -> None:
+    data = json.loads(Path(__file__).with_name("mod5_certificates.json").read_text(encoding="utf-8"))
+    templates = verify_mod5_affine_templates(data)
+    q_limit = verify_mod5_small_exact_values()
+    instances = 0
+    row_checks = 0
+    for q in range(1, 31):
+        l = 5 * q + 1
+        for k in range(1, 41):
+            deficit = 2 if k <= 2 else int(k == 3)
+            rows = mod5_construction(k, q, data)
+            assert len(rows) == k and columns(rows) == mod5_frequencies(k * (l + 2) - deficit), (k, q)
+            assert all(weakly_free_by_omissions(row, l) for row in rows), (k, q)
+            # Cross-check a small grid with the independent original forward
+            # subset DP, including the reduction to genuine interval colorings.
+            if q <= 5 and k <= 8:
+                n = k * (l + 2) - deficit
+                coloring = pack_color_from_spec(5, k, n, rows)
+                verify_coloring_valid(5, k, l, n, coloring)
+            instances += 1
+            row_checks += k
+    print(f"[Mod 5] {templates} affine certificates structurally replayed, "
+          f"{instances} finite lower-bound profiles ({row_checks} rows), 40 actual colorings cross-checked")
+    print(f"[Mod 5] q=1..{q_limit}: exact maximal profiles and single-color cap exhausted; "
+          "k=1,2,3 upper endpoints excluded: PASS")
+
+
 def main() -> None:
     ex_small = verify_extremal_exhaustive_small()
     print(f"[Theorem A - Eight Small Cases] {ex_small} profile trials: witnesses at M, exhaustive exclusion at M+1: PASS")
@@ -344,6 +568,8 @@ def main() -> None:
     bt_res = verify_theorem_c_exhaustive_small()
     for k, q, n, sat_n, unsat_n1 in bt_res:
         print(f"  Exact backtracking WS_4({k}, {4*q+1}): n={n} feasible={sat_n}, n+1={n+1} infeasible={unsat_n1}")
+    verify_small_exact_profiles()
+    verify_mod5()
     print("ALL NUMERICAL CHECKS PASSED.")
 
 

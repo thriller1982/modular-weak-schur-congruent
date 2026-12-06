@@ -92,7 +92,7 @@ try {
     & lake --no-cache --wfail build
     if ($LASTEXITCODE -ne 0) { throw "Lake build failed with exit code $LASTEXITCODE." }
 
-    Write-Host '[3/4] Rechecking with trust level 0 and checking 12 axiom summaries...'
+    Write-Host '[3/4] Rechecking with trust level 0 and checking the declared theorem allowlist...'
     $auditOut = & lake env lean --trust=0 -j 1 Audit.lean 2>&1
     if ($LASTEXITCODE -ne 0) {
         $auditOut | ForEach-Object { Write-Host $_ }
@@ -101,18 +101,31 @@ try {
     $expected = @(
         'egz_weighted', 'egz', 'extremal_upper', 'extremal_lower',
         'ws_upper_congruent', 'ws_exact_dvd', 'ws_exact_half_even', 'ws_exact_l_one',
-        'mod4_extremal_odd_count', 'ws4_upper_odd', 'ws4_lower_all', 'ws4_exact_all'
+        'mod4_extremal_odd_count', 'ws4_upper_odd', 'ws4_lower_all', 'ws4_exact_all',
+        'modFive_extremal_profile', 'ws5_lower_seed', 'ws5_concat', 'ws5_upper_three',
+        'ws5_exact_one', 'ws5_exact_two', 'ws5_exact_three', 'ws5_exact_ge_four', 'ws5_exact_all',
+        'weakSchurSol_iff_complement', 'weakSchurSol_iff_of_residue_pattern', 'transport_slope',
+        'periodic_pump_of_slope', 'periodicColoringResidueStep_to_shift', 'ws_eventually_periodic', 'ws_mod_one_exact', 'ws_eventually_periodic_positive'
     )
     $knownAxioms = @('propext', 'Classical.choice', 'Quot.sound')
     $seen = @()
-    foreach ($line in $auditOut) {
+    # Lean may wrap a long declaration's axiom list at the printer width.
+    # Join only the recognized shape; every resulting summary is still
+    # matched strictly and its names checked against the allowlists below.
+    $auditText = ($auditOut | ForEach-Object { [string]$_ }) -join [Environment]::NewLine
+    $auditText = [regex]::Replace(
+        $auditText,
+        "(?m)^'[A-Za-z0-9_.]+' depends on axioms: \[[A-Za-z0-9_.,\s]*\](?=\r?$)",
+        { param($match) $match.Value -replace '\r?\n[ \t]*', ' ' }
+    )
+    foreach ($line in ($auditText -split '\r?\n')) {
         $str = ([string]$line).Trim()
         if (!$str) { continue }
         Write-Host $str
-        if ($str -cmatch "^'ModularWeakSchur\.([a-z0-9_]+)' depends on axioms: \[([^\]]*)\]$") {
+        if ($str -cmatch "^'ModularWeakSchur\.([A-Za-z0-9_]+)' depends on axioms: \[([^\]]*)\]$") {
             $name = $Matches[1]
             $axioms = @($Matches[2] -split ',\s*')
-        } elseif ($str -cmatch "^'ModularWeakSchur\.([a-z0-9_]+)' does not depend on any axioms$") {
+        } elseif ($str -cmatch "^'ModularWeakSchur\.([A-Za-z0-9_]+)' does not depend on any axioms$") {
             $name = $Matches[1]
             $axioms = @()
         } else {

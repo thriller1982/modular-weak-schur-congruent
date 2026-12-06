@@ -15,7 +15,7 @@
 \usepackage{array}
 \usepackage{enumitem}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-\hypersetup{pdfauthor={thriller1982},pdftitle={Modular Weak Schur Numbers in the Congruent Regime}}
+\hypersetup{pdfauthor={thriller1982},pdftitle={Modular Weak Schur Numbers in the Congruent Regime (v2.0.0)}}
 
 \newtheorem{theorem}{定理}[section]
 \newtheorem{lemma}[theorem]{引理}
@@ -28,10 +28,10 @@
 
 \DeclareMathOperator{\WS}{WS}
 
-\title{\textbf{同余机制下的模弱 Schur 数精确公式\\与同余情形的模四全颜色数公式}\\[4pt]
-\large 基于纯 Lean 4 第一性原理的形式化证明}
+\title{\textbf{同余情形的模弱 Schur 数\\模四和模五的精确公式及最终周期性}\\[4pt]
+\large 数学证明与 Lean 4 形式化核验}
 \author{\href{https://github.com/thriller1982}{\texttt{thriller1982}}}
-\date{2026年12月}
+\date{版本 2.0.0 \quad 2026年12月}
 
 \begin{document}
 \maketitle
@@ -49,6 +49,9 @@
 \item \textbf{定理 B（多色线性上界与三族精确公式）：} 证明普遍线性上界 $\WS_m(k,qm+1) \le k M_m(qm+1)$，并证明在 $m\mid k$，或 $m=2t\ge6$、$q$ 为奇数且 $t\mid k$ 时取等号。另有 $\WS_m(k,1)=km$。
 \item \textbf{定理 C（同余情形的模四全颜色数公式）：} 对所有 $k \ge 1$ 与 $q \ge 1$，成立 $\WS_4(k, 4q+1) = k(4q+3) - (k \bmod 2)$。
 \end{enumerate}
+\medskip
+\noindent\textbf{定理 D 与 E。}
+给出模五同余族对全部颜色数的精确公式及极值轮廓计数。下界使用二十份显式有限模板和仿射提升。对任意固定的 $m\ge2$、$k\ge1$，还证明 $\WS_m(k,qm+1)-k(qm+1)$ 最终以 $m$ 为周期（不一定最小）。模五精确公式、极值轮廓的必要分类及一般最终周期性均已通过 Lean 核验；精确轮廓计数另在本文中证明。
 \end{abstract}
 
 \section{引言与文献现状}
@@ -202,13 +205,77 @@ $3$ & $B_2, B_3, C_1$ & $(3q+2, 3q+2, 3q+2, 3q+2)$ \\
 恰好匹配目标区间的四个剩余类计数；每种轮廓均排除弱 Schur 解，故可用剩余类装箱定理实现合法染色。
 \end{proof}
 
+\section{模五精确公式及极值轮廓（定理 D）}
+
+\begin{theorem}\label{thm:modfive}
+设 $q,k\ge1$，$\ell=5q+1$，$M=5q+3$。则
+\[
+\WS_5(k,\ell)=
+\begin{cases}
+kM-2,&k=1,2,\\
+3M-1,&k=3,\\
+kM,&k\ge4 .
+\end{cases}
+\]
+大小为 $M$ 的模五弱和自由集合恰有 $20q+10$ 种余数计数轮廓。
+\end{theorem}
+
+\paragraph{极值轮廓。}
+定理 A 将每个色类的大小限制在 $M$。大小恰为 $M$ 时，设总余数为 $S$。有解当且仅当存在不同元素 $y,z$ 满足 $2y+z=S$，因为加数必须为余下的 $\ell$ 项。将余数减去 $c=S/3$；由于 $M\equiv3$，新总余数为零，禁对恰满足 $z=-2y$。零至多出现一次；非零点构成有向四环 $1\to3\to4\to2\to1$，支持集在底层无向环中必须独立。单个非零余数加上一项零不能达到 $M$，因为任一余数至多出现 $\ell$ 次。故必有两个相反端点，还原平移后中点为 $c$。
+
+设端点重数为 $a,b$，中点出现 $\varepsilon\in\{0,1\}$ 次。总余数条件给出 $a\equiv b\pmod5$，而 $a+b=M-\varepsilon$，所以无中点时两者均模五为 $4$，有中点时均为 $1$。反过来这恰好排除所有禁对。对每一对端点固定顺序，两型分别有 $q$、$q+1$ 种选择，共 $10(2q+1)$ 种。大小为 $M-1$ 时，弱和自由的充要条件则是支持集不含 $S/2=3S$。
+
+\paragraph{上界。}
+每类至多 $M$ 已给出普遍上界 $kM$。一色时，长度 $5q+2$ 的初段总余数为 $3$，含禁余数 $4=3/2$。二色若达到 $2M-1$，有一类大小为 $M$；每个余数的库存仅为 $2q+1$，由轮廓分类该类最多只有 $2(2q+1)+1<M$ 项。
+
+三色若达到 $3M$，每类皆为极值类。将每类的端点连成一条边；每个余数的库存至少为 $4$，不可能只由三个中点单例提供。图的度数为 $(2,1,1,1,1)$，故由一条二边路径和一条孤立边组成。若 $q\ge3$，孤立边两端至少需要 $6q+3$ 项，最多只能从它自身和两条路径边获得 $M+2$ 项。若 $q=2$，只有孤立边含零才能取等；它的 $13$ 项必须全部在端点，两条路径边的中点单例也必须都落在孤立边上。路径叶子的库存为 $8$，不符合含中点的色类端点重数应模五为 $1$ 的要求。若 $q=1$，孤立边两端至少需要 $9>8$ 项，故至少一条路径边要向它提供中点单例。该路径边的叶子库存为 $4$ 或 $5$，另外两色最多各提供一项，剩余端点重数只能在 $2$ 到 $5$ 之间，仍不可能模五为 $1$。
+
+\paragraph{下界与有限证书。}
+一色取 $\ell$ 项即可。二色使用
+\[
+(0,0,2q,q+1,2q+1),\qquad (2q,2q+1,1,q,0).
+\]
+两行的总余数分别为 $2,3$，各自不含禁余数 $1,4$，列和恰好匹配长度 $2M-2$ 的初段。五色取轮廓 $(4,5q-1,0,0,0)$ 的五种循环平移。
+
+余下需构造 $k=3,4,6,7$。写 $q=b+5t$，其中 $1\le b\le5$、$t\ge0$。仓库附表列出全部二十对非负整数矩阵 $(A,B)$，取 $A+5tB$ 的各行为色类轮廓。$A$ 的列和对应长度 $n_b=k(5b+3)-[k=3]$。$B$ 每行和为 $5$，每列和为 $k$，故增长量恰好匹配行长度和各余数库存。极值行只在端点增长，保留重数同余条件；三色的末行短一项，$A,B$ 在该行的禁余数列均为零，且增长不会改变总余数。于是有限证书通过仿射提升证明所有 $t$，并非按有限实验外推。两个四色块拼出八色；平移保持无解，再用互不相交的颜色拼接五色块，即由四色至八色覆盖全体 $k\ge4$。
+
+\section{固定模数与颜色数的最终周期性（定理 E）}
+
+\begin{theorem}\label{thm:period}
+固定 $m\ge2$、$k\ge1$，令
+$f(q)=\WS_m(k,qm+1)-k(qm+1)$（$q\ge1$）。
+存在 $q_0$，使得一切 $q\ge q_0$ 均有 $f(q+m)=f(q)$。
+因此最小最终周期整除 $m$。
+\end{theorem}
+
+\begin{proof}
+记 $\ell=qm+1$。定理 A 给每类上界 $\ell+m-1$，而每色涂 $\ell$ 项可行，故 $0\le f(q)\le k(m-1)$。固定候选余量 $d$，各类大小写为 $\ell+h_i$，其中 $\sum_i h_i=d$，并且
+$d-(k-1)(m-1)\le h_i\le m-1$。只需考虑有限组行偏移。
+
+若 $h_i\le0$，该行自然弱和自由；否则选定右端 $y$ 并省略另外 $h_i-1$ 个不同位置，有解当且仅当行总余数等于 $2y+z_1+\cdots+z_{h_i-1}$。所以只需各单元格计数模 $m$ 的值，以及截断到 $m-1$ 的值。固定这些数据并排除有解模式后，未饱和计数为常数，饱和计数为固定最小值加上 $m$ 的非负整数倍。
+
+固定 $q\bmod m$ 并写 $q=b+mt$。行需求每步增长 $m^2$，列需求每步增长 $km$。扣除固定部分后，整除性与 $t$ 无关；除以 $m$ 后得到固定二分图上的整数运输问题。用 Hall 定理~\cite{Hall1935}：需求都非负且两侧总量相等时，可行当且仅当任意一组行的需求之和不超过相邻列的需求之和。将每个顶点复制为需求数量个点即可归结到普通 Hall 条件；检查整组原行足以检查复制图中任意行点子集。
+
+每个固定模式对应有限组单变量仿射约束，故其可行整数 $t$ 构成一个区间，可能为空或无上界。有限个模式的可行性最终恒定。对每个 $d$ 及每个 $q\bmod m$ 应用此结论，再取最大可行余量，即得定理。枚举给出有效阈值，但不保证计算效率。最终周期不能统一改成 $1$；由文献~\cite[定理 1.4]{CRS2013}，$m=3,k=2$ 时最终余量在 $3\mid q$ 时为 $2$，否则为 $1$。
+\end{proof}
+
+文献~\cite{RJ2025} 的公开摘要所列多色结果不覆盖定理 D 的同余范围，但其单色结果可能与 $k=1$ 重叠，正文也可能有摘要未列的相关结论。可读来源中未见定理 D 的完整公式或定理 E；这不是首发声明。
+
 \section{Lean 4 形式化审计与独立数值复核}
 
-全套形式化工程位于 \texttt{ModularWeakSchur/}，审计入口为 \texttt{Audit.lean}。用 Lean~4.14.0 在无缓存的构建目录中重建，再运行 \texttt{lake env lean --trust=0 Audit.lean}。审计列出的 12 条声明仅依赖标准公理 \texttt{propext}、\texttt{Classical.choice} 和 \texttt{Quot.sound}；这并不意味着证明不依赖任何公理。构建及源码扫描步骤见仓库说明。
+全套形式化工程位于 \texttt{ModularWeakSchur/}，审计入口为 \texttt{Audit.lean}。用 Lean~4.14.0 在无缓存的构建目录中重建，再运行 \texttt{lake env lean --trust=0 Audit.lean}。审计列出的 29 条声明仅依赖标准公理 \texttt{propext}、\texttt{Classical.choice} 和 \texttt{Quot.sound}；这并不意味着证明不依赖任何公理。构建及源码扫描步骤见仓库说明。
 
 独立的 Python 脚本只核验有限参数范围：对定理~A 的小参数在大小 $M$ 找见证，并穷尽大小 $M+1$ 且满足单剩余类上限的轮廓；在较大网格上检查典型轮廓及其所有单元素扩展；验证定理~B、C 的显式染色；并独立回溯确认定理~C 的部分小例子在 $n$ 处可行、在 $n+1$ 处不可行，包括 $\WS_4(1,5)=6$、$\WS_4(1,9)=10$ 和 $\WS_4(2,5)=14$。检查单个轮廓的全部一项扩展不等于穷尽同参数下的所有轮廓。数值复核不参与 Lean 内核证明。
 
+
+模五精确公式与一般最终周期性均由 Lean 内核核验；精确轮廓计数见上文的数学证明。周期性的形式化证明选取反复出现的轮廓，再用 Hall 匹配求整数斜率来延伸染色。模一时，另有形式化引理证明余量恒为零。定理 D 的二十份有限模板可逐项复核；无穷族的证明来自仿射提升。Python 另核对 1,200 组构造轮廓，并独立落实其中 40 组为实际区间染色。对 $1\le q\le5$，还穷举核验轮廓计数、类大小上界和 $k=1,2,3$ 的排除端点。另行精确搜索得到 66 个小参数值，作了 30 次 $q\mapsto q+m$ 的余量比较。模三、两色的 $q=1,4$ 反例表明不能删去最终性条件。定理 E 的证明不依赖这些数值实验。
+
 \begin{thebibliography}{9}
+\bibitem{Hall1935}
+P.~Hall, \emph{On Representatives of Subsets},
+J. London Math. Soc. \textbf{s1-10} (1935), 26--30.
+\href{https://doi.org/10.1112/jlms/s1-10.37.26}{DOI link}.
+
 \bibitem{MathlibEGZ}
 Mathlib contributors, \emph{Erd\H{o}s--Ginzburg--Ziv theorem in Lean},
 \href{https://leanprover-community.github.io/mathlib4_docs/Mathlib/Combinatorics/Additive/ErdosGinzburgZiv.html}{Mathlib documentation}.

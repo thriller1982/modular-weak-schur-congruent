@@ -31,7 +31,7 @@ lake env lean --trust=0 -j 1 Audit.lean
 python -B -I scripts/verify_numerical.py
 ```
 
-Compare the Lean output with [all 12 axiom summaries](AXIOM_AUDIT.md). The one-command verifier also performs the recursive source scan and enforces the axiom allowlist. For the scope of the finite Python checks, see [Numerical Verification](NUMERICAL_VERIFICATION.md). Isolated mode ignores Python environment variables; do not enable optimization because the numerical verifier requires assertions.
+Compare the Lean output with [the recorded axiom summaries](AXIOM_AUDIT.md). The one-command verifier also performs the recursive source scan and enforces the axiom allowlist. The same Python run verifies the twenty affine templates in [scripts/mod5_certificates.json](../scripts/mod5_certificates.json) and selected modulus-five cases. See [Numerical Verification](NUMERICAL_VERIFICATION.md) for what each check establishes, and [the extension report](MODULUS_FIVE_AND_PERIODICITY.md) for the all-parameter arguments. Isolated mode ignores Python environment variables; do not enable optimization because the numerical verifier requires assertions.
 
 ## Rebuilding the bilingual PDFs
 

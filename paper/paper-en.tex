@@ -12,7 +12,7 @@
 \usepackage{array}
 \usepackage{enumitem}
 \usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-\hypersetup{pdfauthor={thriller1982},pdftitle={Modular Weak Schur Numbers in the Congruent Regime}}
+\hypersetup{pdfauthor={thriller1982},pdftitle={Modular Weak Schur Numbers in the Congruent Regime (v2.0.0)}}
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
@@ -25,10 +25,10 @@
 
 \DeclareMathOperator{\WS}{WS}
 
-\title{\textbf{Exact Modular Weak Schur Numbers in the Congruent Regime\\and the Congruent All-Color Formula for Modulus Four}\\[4pt]
-\large Formally Verified from First Principles in Pure Lean 4}
+\title{\textbf{Modular Weak Schur Numbers in the Congruent Regime\\Moduli Four and Five, and Eventual Periodicity}\\[4pt]
+\large Mathematical Proofs and Lean 4 Verification}
 \author{\href{https://github.com/thriller1982}{\texttt{thriller1982}}}
-\date{December 2026}
+\date{Version 2.0.0 \quad December 2026}
 
 \begin{document}
 \maketitle
@@ -49,6 +49,9 @@ We establish four main results in this congruent regime $\ell = qm+1$, all forma
 \WS_4(k, 4q+1) = k(4q+3) - (k \bmod 2).
 \]
 \end{enumerate}
+\medskip
+\noindent\textbf{Theorems D and E.}
+For all $q\ge1$ we give the full modulus-five formula, together with a count of the extremal residue profiles. The lower bounds use twenty explicit finite templates and an affine lifting argument. For every fixed $m\ge2$ and $k\ge1$ we also prove that $\WS_m(k,qm+1)-k(qm+1)$ is eventually periodic with period $m$ (not necessarily minimal). Lean verifies the modulus-five exact formula, its necessary extremal profile classification, and general eventual periodicity. The exact profile count is a separate mathematical argument.
 \end{abstract}
 
 \section{Introduction and Literature Status}
@@ -220,6 +223,63 @@ $3$ & $B_2, B_3, C_1$ & $(3q+2, 3q+2, 3q+2, 3q+2)$ \\
 matches the exact residue frequencies of $[1,n]$ in every case, completing the proof via \texttt{validColoring\_of\_residueSpec}.
 \end{proof}
 
+\section{Modulus Five: Exact Formula and Extremal Profiles (Theorem D)}
+
+\begin{theorem}\label{thm:modfive}
+For $q,k\ge1$ put $\ell=5q+1$ and $M=5q+3$. Then
+\[
+\WS_5(k,\ell)=
+\begin{cases}
+kM-2,&k=1,2,\\
+3M-1,&k=3,\\
+kM,&k\ge4 .
+\end{cases}
+\]
+There are exactly $20q+10$ residue-count profiles of WSF sets of size $M$.
+\end{theorem}
+
+\paragraph{Extremal profiles.}
+Theorem~\ref{thm:A} bounds every color class by $M$. A set of size $M$ with total residue $S$ has a weak solution precisely when two distinct elements $y,z$ have $2y+z=S$ modulo $5$: the remaining $\ell$ elements must be the summands. Shift residue coordinates by $-c$, where $3c=S$. The normalized total is zero since $M\equiv3$; the forbidden pairs now have $z=-2y$. Zero can occur at most once and the nonzero residues form a directed four-cycle $1\to3\to4\to2\to1$. Their support must be independent in the underlying cycle. One nonzero residue and at most one zero cannot reach size $M$, since any residue occurs at most $\ell$ times. Thus the support has two opposite endpoints, and optionally the midpoint $c$ once in the original coordinates.
+
+For fixed endpoints, let their multiplicities be $a,b$ and the midpoint multiplicity be $\varepsilon\in\{0,1\}$. Zero normalized total gives $a\equiv b$, and their sum is $M-\varepsilon$. Thus both are $4\bmod5$ when $\varepsilon=0$, or $1\bmod5$ when $\varepsilon=1$. Conversely those conditions exclude all forbidden pairs. For each of ten unordered pairs (with a fixed order for counting), there are $q$ ordered multiplicity choices of the first type and $q+1$ of the second, giving $10(2q+1)$. For size $M-1$, a simpler criterion applies: if the total is $S$, the support must omit $S/2=3S$.
+
+\paragraph{Upper bounds.}
+The bound $kM$ follows by summing the color-class bound. The interval of length $5q+2$ has total residue $3$ and contains residue $4=3/2$, ruling out one color there. At length $2M-1$, two colors would require a full class, but each residue has stock $2q+1$. The extremal profile could then use at most $2(2q+1)+1<M$ elements.
+
+At length $3M$, all three classes must be full. Draw each class's endpoints as an edge on the five residues. Each residue has stock at least $4$, so three midpoint singletons cannot supply a missing vertex. The degree sequence is $(2,1,1,1,1)$, yielding a two-edge path and a disjoint edge. For $q\ge3$, the stock at the disjoint edge's endpoints is at least $6q+3$, exceeding the supply $M+2$. For $q=2$, equality in this comparison requires that the disjoint edge contain residue zero and use all $13$ elements as endpoints, with both path midpoint singletons going to that edge. Each path leaf then has demand $8$ to be supplied by a single endpoint of a midpoint-bearing class, which requires multiplicity $1\bmod 5$, a contradiction. For $q=1$, the stock at the disjoint edge's endpoints is at least $9>8$, so some path class sends a midpoint singleton there. Its leaf has stock $4$ or $5$, and at most two other classes can send it singletons. Its endpoint multiplicity is therefore between $2$ and $5$, again incompatible with $1\bmod5$.
+
+\paragraph{Lower bounds and finite certificates.}
+One color can use $\ell$ elements. For two colors use the residue profiles
+\[
+(0,0,2q,q+1,2q+1),\qquad (2q,2q+1,1,q,0).
+\]
+Their totals are $2,3$ modulo $5$; the forbidden residues $1,4$ are absent respectively. Their column sums match the interval of length $2M-2$. For five colors, the five cyclic shifts of $(4,5q-1,0,0,0)$ give a balanced stock and each class is WSF.
+
+For $k=3,4,6,7$, write $q=b+5t$ with $1\le b\le5$ and $t\ge0$. The repository appendix lists all twenty pairs of nonnegative matrices $(A,B)$; the coloring profiles are the rows of $A+5tB$. In each pair, the columns of $A$ give the stock for $n_b=k(5b+3)-[k=3]$. Every row of $B$ sums to $5$ and each column sums to $k$. A full row has size $5b+3$ in $A$, and $B$ is supported only at the two endpoints, preserving the profile criterion. For $k=3$ the final row has size $5b+2$ in $A$ and both matrices vanish in this row's forbidden column; the row total modulo $5$ remains unchanged. These finite conditions establish validity for every $t$, and the added column stock is exactly $5kt$ per residue. This is a finite-certificate proof by affine lifting, not an extrapolation from a search grid.
+
+Two four-color blocks give $k=8$. Any constructed block can be shifted and concatenated with another using disjoint colors: translation changes the Schur difference by a multiple of $\ell-1$. Adding five-color blocks to the cases $4$ through $8$ covers every $k\ge4$.
+
+\section{Eventual Periodicity for Fixed Modulus and Color Count (Theorem E)}
+
+\begin{theorem}\label{thm:period}
+For each fixed $m\ge2$ and $k\ge1$, set
+$f(q)=\WS_m(k,qm+1)-k(qm+1)$ for $q\ge1$.
+There exists $q_0$ such that $f(q+m)=f(q)$ for every $q\ge q_0$.
+In particular its least eventual period divides $m$.
+\end{theorem}
+
+\begin{proof}
+Put $\ell=qm+1$. By Theorem~\ref{thm:A}, each class has size at most $\ell+m-1$, and $k$ disjoint classes of size $\ell$ show $0\le f(q)\le k(m-1)$. Fix a candidate excess $d$ in this range. At interval length $k\ell+d$, the class sizes are $\ell+h_i$ with $h_i\le m-1$ and $\sum_i h_i=d$. Also $h_i\ge d-(k-1)(m-1)$, so there are finitely many size offsets to try.
+
+If $h_i\le0$, the row cannot contain a solution. Otherwise the complement of the summands consists of $y$ and $h_i-1$ other positions. The test is whether those positions can be chosen with weighted sum $2y+z_1+\cdots+z_{h_i-1}$ equal to the row total modulo $m$. Accordingly each cell count need be known only modulo $m$ and truncated at $m-1$. Fix these data in all cells, discarding forbidden patterns. Unsaturated cells are fixed; each saturated cell is a fixed minimum plus $m$ times a nonnegative integer.
+
+Fix $q\bmod m$ and write $q=b+mt$. Subtract the fixed cells and minima from the row and column demands. Divisibility by $m$ does not change with $t$: the original row demands grow by $m^2$ per step and the column demands by $km$. After division, the remaining unknowns form an integer transportation problem supported on a fixed bipartite graph of saturated cells. By Hall's theorem~\cite{Hall1935}, feasibility is equivalent to nonnegative demands, equal total demand on both sides, and for each row subset its total not exceeding the total of its neighboring columns. To see the integer criterion, replace each vertex by as many copies as its demand and use complete bipartite edges between copies of adjacent vertices. Checking whole original row vertices suffices for arbitrary subsets of copies.
+
+For a fixed pattern these are finitely many affine constraints in the single variable $t$, so its feasible integer set is an interval, possibly empty or unbounded. The union over finitely many patterns is eventually constant as a truth value. Doing so for every $d$ and every $q\bmod m$, and taking the largest feasible $d$, yields the assertion. The proof gives an effective threshold by finite enumeration, not a practical complexity guarantee. The period bound can be sharp: the $m=3,k=2$ case of \cite[Theorem~1.4]{CRS2013} has eventual excess $2$ if $3\mid q$ and $1$ otherwise.
+\end{proof}
+
+The public abstract of \cite{RJ2025} does not describe the congruent multi-color range of Theorem D, but its single-color result could overlap the case $k=1$ and the uninspected main text could contain additional overlap. We found neither the full formula in Theorem D nor Theorem E in the accessible sources. This is not a priority claim.
+
 \section{Lean 4 Formalization and Independent Verification}
 
 The complete Lean~4.14.0 formalization resides in \texttt{ModularWeakSchur/}:
@@ -229,13 +289,23 @@ The complete Lean~4.14.0 formalization resides in \texttt{ModularWeakSchur/}:
 \item \texttt{Extremal.lean}: extremal cardinalities and the modulus-four duality and profile lemmas.
 \item \texttt{MultiColor.lean}: residue-profile packing, the general bound, and the exact color families.
 \item \texttt{ModFour.lean}: parity obstruction, mod-four constructions, and the exact formula.
-\item \texttt{Audit.lean}: uncached \texttt{\#print axioms} check across all 12 top-level theorems.
+\item \texttt{ModFive.lean}: exact modulus-five formula, with separate upper and construction modules.
+\item \texttt{Periodicity.lean}: eventual periodicity; integer transportation is proved in a separate module.
+\item \texttt{Audit.lean}: dependency check for 29 declarations.
 \end{itemize}
 
-To reproduce the formal verification, build with Lean~4.14.0 from a fresh build directory and run \texttt{lake env lean --trust=0 Audit.lean}. The twelve listed declarations depend only on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}; these standard axioms are not an axiom-free result. See the repository for the build instructions and the Lean-source scan.
+To reproduce the formal verification, build with Lean~4.14.0 from a fresh build directory and run \texttt{lake env lean --trust=0 Audit.lean}. The audited declarations depend only on \texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}; these standard axioms are not an axiom-free result. See the repository for the build instructions and the Lean-source scan.
 
 The separate Python script checks these results on finite test ranges: small-parameter multiset searches for Theorem~A (find a witness at size $M$ and exhaust the capped profiles of size $M+1$), feasibility and one-element extensions of its canonical profiles on a larger grid, exact constructed colorings for Theorems~B and~C, and independent exhaustive feasibility at $n$ and infeasibility at $n+1$ for selected small cases of Theorem~C, including $\WS_4(1,5)=6$, $\WS_4(1,9)=10$, and $\WS_4(2,5)=14$. A single-profile extension check is not an exhaustive upper-bound check for a parameter pair. Numerical checks corroborate, but are not used by, the kernel proofs.
+
+The exact formula in Theorem~D and the eventual period in Theorem~E are checked by the Lean kernel. The exact profile count in Theorem~D is proved in the mathematical text. For Theorem~E the formal proof uses a recurring pattern and an integer slope from Hall matching to extend a coloring. At $m=1$ a separate formal lemma gives constant zero excess. Finite template checks for Theorem D concern the twenty certificate pairs in the repository appendix; the proof that they produce infinitely many colorings is the affine lifting argument, not a finite numerical check. The separate Python run checks 1,200 constructed residue profiles, including 40 independently materialized interval colorings. It also checks the profile count, class-size cap and exclusions for $k=1,2,3$ on $1\le q\le5$. A separate search gives 66 exact small values and 30 checks of the $q\mapsto q+m$ offset rule. The case $m=3,k=2$ at $q=1,4$ shows why eventuality matters. The proof of Theorem~E does not depend on these tests.
+
 \begin{thebibliography}{9}
+\bibitem{Hall1935}
+P.~Hall, \emph{On Representatives of Subsets},
+J. London Math. Soc. \textbf{s1-10} (1935), 26--30.
+\href{https://doi.org/10.1112/jlms/s1-10.37.26}{DOI link}.
+
 \bibitem{MathlibEGZ}
 Mathlib contributors, \emph{Erd\H{o}s--Ginzburg--Ziv theorem in Lean},
 \href{https://leanprover-community.github.io/mathlib4_docs/Mathlib/Combinatorics/Additive/ErdosGinzburgZiv.html}{Mathlib documentation}.
