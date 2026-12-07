@@ -83,3 +83,7 @@ Author and maintainer: [thriller1982](https://github.com/thriller1982).
 
 Cite the v2.0.0 source code and bilingual papers using the Zenodo version DOI [10.5281/zenodo.24893985](https://doi.org/10.5281/zenodo.24893985).
 The [v1.0.0 archive](https://doi.org/10.5281/zenodo.24888603) covers the earlier release.
+
+## How to cite
+
+**thriller1982** ([ORCID 0009-0005-9968-512X](https://orcid.org/0009-0005-9968-512X)). Cite the archived version via [DOI 10.5281/zenodo.24893985](https://doi.org/10.5281/zenodo.24893985) or use [CITATION.cff](CITATION.cff).

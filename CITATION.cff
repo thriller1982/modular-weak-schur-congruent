@@ -1,0 +1,12 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the archived version below."
+type: software
+title: "Modular Weak Schur Numbers in the Congruent Regime: Lean 4 Formalization and Bilingual Manuscripts"
+authors:
+  - family-names: thriller1982
+    orcid: https://orcid.org/0009-0005-9968-512X
+version: 2.0.0
+date-released: '2026-12-06'
+doi: 10.5281/zenodo.24893985
+url: https://doi.org/10.5281/zenodo.24893985
+repository-code: https://github.com/thriller1982/modular-weak-schur-congruent
